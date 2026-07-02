@@ -62,7 +62,10 @@
                      [class.bg-white/10]="t.is_used" [class.text-slate-500]="t.is_used">
                   {{ t.is_used ? 'Usado' : 'Válido' }}
                </span>
-               <p class="text-[10px] font-bold text-slate-500 uppercase font-mono">#{{ t.ticket_code.substring(0,8) }}</p>
+                <p class="text-[10px] font-bold text-slate-500 uppercase font-mono cursor-pointer hover:text-rose-400 transition-colors" title="Código completo: {{ t.ticket_code }}">
+                  #{{ t.ticket_code.substring(0,8) }}...
+                </p>
+
             </div>
             
             <div>
@@ -82,11 +85,27 @@
                  
                  @if (qrData()[t.ticket_code]; as qr) {
                    <div class="text-center space-y-4">
-                      <div class="bg-white/10 p-4 rounded-2xl inline-block shadow-inner border border-white/10">
-                         <div class="w-40 h-40 bg-slate-900 rounded-xl flex items-center justify-center text-rose-500 font-mono text-4xl font-black tracking-widest">
-                            {{ qr.dynamic_token }}
-                         </div>
-                      </div>
+                       <div class="bg-white/10 p-4 rounded-2xl inline-block shadow-inner border border-white/10">
+                           <div class="text-center mb-3">
+                             <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">Código de Ticket</p>
+                             <div class="flex items-center justify-center gap-2">
+                               <p class="text-xs font-mono text-white opacity-70 truncate max-w-[150px]">{{ t.ticket_code }}</p>
+                               <button (click)="copyTicketCode(t.ticket_code)" 
+                                       class="p-1 hover:text-rose-400 text-slate-500 transition-colors" title="Copiar código">
+                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                 </svg>
+                               </button>
+                             </div>
+                           </div>
+
+                          <img [src]="qr.qrImage" alt="Dynamic QR Code" class="w-40 h-40 rounded-xl block shadow-lg mb-4 mx-auto">
+                          <div class="text-center">
+                            <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-1">Clave Dinámica</p>
+                            <p class="text-rose-500 font-mono text-sm font-bold tracking-widest">{{ qr.dynamic_token }}</p>
+                          </div>
+                       </div>
+
                       <p class="text-xs font-bold text-slate-500 uppercase tracking-widest animate-pulse">
                         Expira en {{ qr.expires_in }}s
                       </p>
