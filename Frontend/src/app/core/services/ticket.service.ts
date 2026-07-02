@@ -23,6 +23,21 @@ export interface DynamicQRResponse {
   expires_in: number;
 }
 
+export interface ValidationResponse {
+  status: string;
+  message: string;
+  user: {
+    dni: string;
+    email: string;
+  };
+  ticket: {
+    event: string;
+    zone: string;
+    price: number;
+  };
+  validation_time: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -40,5 +55,9 @@ export class TicketService {
 
   getDynamicQR(ticketCode: string): Observable<DynamicQRResponse> {
     return this.http.get<DynamicQRResponse>(`${this.apiUrl}generate-qr/${ticketCode}`);
+  }
+
+  validateTicket(combinedCode: string): Observable<ValidationResponse> {
+    return this.http.post<ValidationResponse>(`${this.apiUrl}validate/${combinedCode}`, {});
   }
 }

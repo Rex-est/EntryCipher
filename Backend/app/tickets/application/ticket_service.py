@@ -100,14 +100,43 @@ def get_dynamic_qr_token(db: Session, ticket_code: str, user_id: int):
         "expires_in": totp.interval - (datetime.now().timestamp() % totp.interval)
     }
     
-def validate_ticket(db: Session, ticket_code: str):
+def validate_ticket(db: Session, combined_code: str):
+    combined_code = combined_code.strip()
+    # 1. Determinar si es validación por QR (combinado) o manual (solo código)
+    is_qr_validation = "|" in combined_code
+    
+    if is_qr_validation:
+        ticket_code, dynamic_token = combined_code.split("|", 1)
+        ticket_code = ticket_code.strip()
+        dynamic_token = dynamic_token.strip()
+    else:
+        ticket_code = combined_code
+        dynamic_token = None
+    
     ticket = db.query(Ticket).filter(Ticket.ticket_code == ticket_code).first()
     
     if not ticket:
         raise HTTPException(status_code=404, detail="¡ALERTA! Ticket no encontrado.")
-
+    
     if ticket.is_used:
         raise HTTPException(status_code=400, detail="¡ACCESO DENEGADO! Ya usado.")
+
+    # 2. Si es validación por QR, verificar el token dinámico (TOTP)
+    if is_qr_validation:
+        import base64
+        b32_seed = base64.b32encode(ticket.qr_seed.encode()).decode()
+        totp = pyotp.TOTP(b32_seed, interval=60)
+        
+        if not totp.verify(dynamic_token):
+            raise HTTPException(status_code=400, detail="CÓDIGO EXPIRADO O INVÁLIDO.")
+
+    # 3. Obtener datos del usuario y del ticket
+    from app.auth.domain.entities import User
+    from app.events.domain.entities import Event, EventZone
+    
+    user = db.query(User).filter(User.id == ticket.user_id).first()
+    event = db.query(Event).filter(Event.id == ticket.event_id).first()
+    zone = db.query(EventZone).filter(EventZone.id == ticket.zone_id).first()
 
     ticket.is_used = True
     db.commit()
@@ -116,6 +145,15 @@ def validate_ticket(db: Session, ticket_code: str):
     return {
         "status": "SUCCESS",
         "message": "ACCESO AUTORIZADO",
-        "ticket_id": ticket.id,
+        "user": {
+            "dni": user.dni,
+            "email": user.email
+        },
+        "ticket": {
+            "event": event.name if event else "Desconocido",
+            "zone": zone.name if zone else "Desconocido",
+            "price": ticket.price_paid
+        },
         "validation_time": datetime.utcnow()
     }
+
