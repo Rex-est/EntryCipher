@@ -8,6 +8,7 @@ from app.core.config import settings
 
 os.environ["PGCLIENTENCODING"] = "utf-8"
 
+# Por ahora usaremos una cadena de conexión local genérica
 SQLALCHEMY_DATABASE_URL = settings.database_url
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL)

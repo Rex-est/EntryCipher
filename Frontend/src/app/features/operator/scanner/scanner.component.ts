@@ -18,6 +18,7 @@ export class ScannerComponent implements OnInit, OnDestroy {
   validationResult: ValidationResponse | null = null;
   errorMessage: string | null = null;
   isScanning: boolean = false;
+  isValidating: boolean = false; // Bloqueo para evitar múltiples peticiones
   
   private html5QrScanner: Html5QrcodeScanner | null = null;
 
@@ -36,6 +37,8 @@ export class ScannerComponent implements OnInit, OnDestroy {
   }
 
   onScanSuccess(decodedText: string, decodedResult: any) {
+    if (this.isValidating || this.validationResult) return; // Ignorar si ya está validando o si ya hubo éxito
+    
     console.log(`Code scanned: ${decodedText}`);
     this.ticketCode = decodedText;
     this.validarTicket();
@@ -46,17 +49,20 @@ export class ScannerComponent implements OnInit, OnDestroy {
   }
 
   validarTicket() {
-    if (!this.ticketCode) return;
+    if (!this.ticketCode || this.isValidating) return;
 
+    this.isValidating = true;
     this.errorMessage = null;
     this.validationResult = null;
 
     this.ticketService.validateTicket(this.ticketCode).subscribe({
       next: (res) => {
         this.validationResult = res;
+        this.isValidating = false;
       },
       error: (err) => {
         this.errorMessage = err.error?.detail || 'Error al validar el ticket';
+        this.isValidating = false;
       }
     });
   }
@@ -65,6 +71,7 @@ export class ScannerComponent implements OnInit, OnDestroy {
     this.ticketCode = '';
     this.validationResult = null;
     this.errorMessage = null;
+    this.isValidating = false;
   }
 
   ngOnDestroy() {
