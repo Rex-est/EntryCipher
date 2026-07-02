@@ -1,4 +1,4 @@
 export const environment = {
-  production: true,
+  production: false,
   apiUrl: 'https://entrycipher-back-prod.onrender.com/api/v1'
 };

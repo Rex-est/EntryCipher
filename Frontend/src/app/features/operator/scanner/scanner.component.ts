@@ -1,7 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { GlassCardComponent } from '../../../shared/components/glass-card/glass-card.component';
+import { TicketService, ValidationResponse } from '../../../core/services/ticket.service';
+import { Html5QrcodeScanner } from 'html5-qrcode';
 
 @Component({
   selector: 'app-scanner',
@@ -9,22 +11,65 @@ import { GlassCardComponent } from '../../../shared/components/glass-card/glass-
   imports: [CommonModule, FormsModule, GlassCardComponent],
   templateUrl: './scanner.component.html'
 })
-export class ScannerComponent {
+export class ScannerComponent implements OnInit, OnDestroy {
+  private ticketService = inject(TicketService);
+  
   ticketCode: string = '';
-  statusMessage: string = '';
-  isSuccess: boolean = false;
+  validationResult: ValidationResponse | null = null;
+  errorMessage: string | null = null;
+  isScanning: boolean = false;
+  
+  private html5QrScanner: Html5QrcodeScanner | null = null;
+
+  ngOnInit() {
+    this.initScanner();
+  }
+
+  initScanner() {
+    this.html5QrScanner = new Html5QrcodeScanner(
+      "reader", 
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      /* verbose= */ false
+    );
+    
+    this.html5QrScanner.render(this.onScanSuccess.bind(this), this.onScanFailure.bind(this));
+  }
+
+  onScanSuccess(decodedText: string, decodedResult: any) {
+    console.log(`Code scanned: ${decodedText}`);
+    this.ticketCode = decodedText;
+    this.validarTicket();
+  }
+
+  onScanFailure(error: any) {
+    // We ignore scan failures to avoid flooding the console
+  }
 
   validarTicket() {
-    // Aquí luego conectaremos con tu endpoint POST /api/v1/tickets/validate/{code}
-    console.log('Validando ticket:', this.ticketCode);
-    
-    // Simulación por ahora:
-    if (this.ticketCode.length > 5) {
-      this.statusMessage = "¡ACCESO AUTORIZADO!";
-      this.isSuccess = true;
-    } else {
-      this.statusMessage = "CÓDIGO INVÁLIDO";
-      this.isSuccess = false;
+    if (!this.ticketCode) return;
+
+    this.errorMessage = null;
+    this.validationResult = null;
+
+    this.ticketService.validateTicket(this.ticketCode).subscribe({
+      next: (res) => {
+        this.validationResult = res;
+      },
+      error: (err) => {
+        this.errorMessage = err.error?.detail || 'Error al validar el ticket';
+      }
+    });
+  }
+
+  clear() {
+    this.ticketCode = '';
+    this.validationResult = null;
+    this.errorMessage = null;
+  }
+
+  ngOnDestroy() {
+    if (this.html5QrScanner) {
+      this.html5QrScanner.clear().catch(error => console.error('Failed to clear scanner', error));
     }
   }
 }
