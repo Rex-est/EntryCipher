@@ -6,6 +6,7 @@ from app.auth.schemas.request import UserCreate, UserLogin
 # Importa esto arriba, no dentro de la función
 from app.auth.domain.entities import AuthorizedPerson
 
+
 def register_user(db: Session, user: UserCreate):
     # Regla 1: No correos duplicados
     db_user = repository.get_user_by_email(db, email=user.email)
