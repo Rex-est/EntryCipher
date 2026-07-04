@@ -16,10 +16,7 @@ def register_user(db: Session, user: UserCreate):
     from app.auth.domain.entities import AuthorizedPerson
     auth_person = db.query(AuthorizedPerson).filter(AuthorizedPerson.dni == user.dni).first()
     if not auth_person:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, 
-            detail="Este DNI no está autorizado para registrarse en el sistema."
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Este DNI no está autorizado para registrarse en el sistema.")
     
     return repository.create_user(db, user, full_name=auth_person.full_name)
         raise HTTPException(
@@ -34,6 +31,7 @@ def authenticate_user(db: Session, user: UserLogin):
     db_user = repository.get_user_by_email(db, email=user.email)
     
     if not db_user or not security.verify_password(user.password, db_user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales incorrectas")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciales incorrectas"
