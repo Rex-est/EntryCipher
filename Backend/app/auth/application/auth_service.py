@@ -30,12 +30,19 @@ def authenticate_user(db: Session, user: UserLogin):
             detail="Credenciales incorrectas"
         )
     
-    # 2. Generar token de acceso
+    # 2. Verificar si el usuario está activo
+    if not db_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, 
+            detail="Esta cuenta ha sido suspendida. Por favor, contacte al administrador."
+        )
+    
+    # 3. Generar token de acceso
     access_token = security.create_access_token(
         data={"sub": db_user.email, "role": db_user.role.value}
     )
     
-    # 3. Gestión de sesión (Anti-multisesión)
+    # 4. Gestión de sesión (Anti-multisesión)
     from jose import jwt
     decoded = jwt.decode(access_token, security.SECRET_KEY, algorithms=[security.ALGORITHM])
     db_user.last_jti = decoded.get("jti")
