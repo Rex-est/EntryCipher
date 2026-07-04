@@ -9,7 +9,16 @@ def register_user(db: Session, user: UserCreate):
     if db_user:
         raise HTTPException(status_code=400, detail="El email ya está registrado")
     
-    return repository.create_user(db, user)
+    # Regla 2: Validar que el DNI esté en la lista de personas autorizadas
+    from app.auth.domain.entities import AuthorizedPerson
+    auth_person = db.query(AuthorizedPerson).filter(AuthorizedPerson.dni == user.dni).first()
+    if not auth_person:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, 
+            detail="Este DNI no está autorizado para registrarse en el sistema."
+        )
+    
+    return repository.create_user(db, user, full_name=auth_person.full_name)
 
 def authenticate_user(db: Session, user: UserLogin):
     db_user = repository.get_user_by_email(db, email=user.email)
