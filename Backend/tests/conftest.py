@@ -49,7 +49,8 @@ def db():
         ("99999993X", "Rate User 3"),
         ("99999994X", "Rate User 4"),
         ("111222", "Buyer User"),
-        ("333", "Soldout User")
+        ("333", "Soldout User"),
+        ("444", "User 444")
     ]
     
     for dni, name in authorized_list:
