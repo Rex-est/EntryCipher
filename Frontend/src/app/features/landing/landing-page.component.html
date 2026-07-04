@@ -1,0 +1,94 @@
+<div class="relative min-h-screen bg-slate-950 text-white overflow-x-hidden">
+  <!-- Navbar -->
+  <nav class="fixed top-0 w-full z-50 px-6 py-4 flex justify-between items-center backdrop-blur-md bg-black/20 border-b border-white/10">
+    <h2 class="text-2xl font-black text-rose-500 tracking-tighter">SafeTicket</h2>
+    <div class="flex gap-6 items-center">
+      <a routerLink="/dashboard" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Explorar</a>
+      <a routerLink="/login" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 rounded-full text-sm font-bold transition-all shadow-lg shadow-rose-600/20">Iniciar Sesión</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="relative h-screen flex items-center justify-center overflow-hidden">
+    <div class="absolute inset-0 z-0">
+      <img src="https://cdn.teleticket.com.pe/especiales/lascazadoraskpop-multiteatro-2026/images/fondo-hero.jpg" class="w-full h-full object-cover opacity-50 scale-105 animate-slow-zoom" alt="Hero Background">
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/50"></div>
+    </div>
+    
+    <div class="relative z-10 text-center px-6 animate-in fade-in slide-in-from-bottom-10 duration-1000">
+      <h1 class="text-6xl md:text-8xl font-black tracking-tighter mb-6 leading-none">
+        Siente la <span class="text-rose-500">Emoción</span><br>de cada evento
+      </h1>
+      <p class="text-lg md:text-xl text-slate-300 mb-10 max-w-2xl mx-auto font-medium">
+        La plataforma más segura para adquirir tus entradas. Experiencias inolvidables, acceso garantizado.
+      </p>
+      <div class="flex flex-wrap justify-center gap-4">
+        <a routerLink="/dashboard" class="bg-rose-600 hover:bg-rose-700 text-white px-8 py-4 rounded-2xl font-bold transition-all scale-100 hover:scale-105 shadow-xl shadow-rose-600/30">
+          Explorar Eventos
+        </a>
+        <a routerLink="/login" class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-8 py-4 rounded-2xl font-bold transition-all border border-white/20">
+          Mi Cuenta
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories Grid -->
+  <section class="py-24 px-6 max-w-7xl mx-auto">
+    <div class="text-center mb-16">
+      <h2 class="text-3xl md:text-5xl font-black mb-4">Encuentra tu experiencia</h2>
+      <p class="text-slate-400 font-medium">Explora las mejores categorías de entretenimiento</p>
+    </div>
+    
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      @for (cat of categories; track cat.name) {
+        <div class="group relative h-64 rounded-3xl overflow-hidden cursor-pointer transition-all hover:-translate-y-2">
+          <img [src]="cat.img" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" [alt]="cat.name">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-6">
+            <span class="text-white font-bold text-lg">{{ cat.name }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Featured Events -->
+  <section class="py-24 px-6 bg-slate-900/50">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex justify-between items-end mb-12">
+        <div>
+          <h2 class="text-3xl md:text-5xl font-black mb-4">Eventos Destacados</h2>
+          <p class="text-slate-400 font-medium">Los eventos más buscados del momento</p>
+        </div>
+        <a routerLink="/dashboard" class="hidden md:block text-rose-500 font-bold hover:underline">Ver todos &rarr;</a>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        @for (event of featuredEvents(); track event.name) {
+          <app-glass-card [radius]="32" backgroundColor="rgba(255, 255, 255, 0.03)" class="group hover:!border-rose-500/50 transition-all">
+            <div class="p-0 overflow-hidden">
+              <div class="relative h-48 overflow-hidden">
+                <img [src]="event.images[0]?.url" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" [alt]="event.name">
+                <div class="absolute top-4 right-4 bg-rose-600 text-white text-[10px] font-black px-2 py-1 rounded-md uppercase">Hot</div>
+              </div>
+              <div class="p-6 space-y-4">
+                <div>
+                  <h3 class="text-xl font-black text-white group-hover:text-rose-400 transition-colors leading-tight">{{ event.name }}</h3>
+                  <p class="text-xs text-slate-400 font-medium mt-1">{{ event.dates.start.localDate }}</p>
+                </div>
+                <button class="w-full bg-white/5 hover:bg-rose-600 text-white py-3 rounded-xl font-bold transition-all border border-white/10 hover:border-rose-600">
+                  Ver Detalles
+                </button>
+              </div>
+            </div>
+          </app-glass-card>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-12 px-6 border-t border-white/10 text-center">
+    <p class="text-slate-500 text-sm">© 2026 SafeTicket Enterprise. Todos los derechos reservados.</p>
+  </footer>
+</div>
