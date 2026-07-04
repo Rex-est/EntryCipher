@@ -147,7 +147,8 @@ def validate_ticket(db: Session, combined_code: str):
         "message": "ACCESO AUTORIZADO",
         "user": {
             "dni": user.dni,
-            "email": user.email
+            "email": user.email,
+            "full_name": user.full_name
         },
         "ticket": {
             "event": event.name if event else "Desconocido",
@@ -156,4 +157,32 @@ def validate_ticket(db: Session, combined_code: str):
         },
         "validation_time": datetime.utcnow()
     }
+
+def seed_authorized_people(db: Session):
+    from app.auth.domain.entities import AuthorizedPerson
+    import random
+    
+    # Limpiamos la tabla primero para evitar duplicados y tener una lista fresca
+    db.query(AuthorizedPerson).delete()
+    
+    first_names = ["Juan", "Maria", "Jose", "Ana", "Luis", "Carmen", "Pedro", "Laura", "Carlos", "Elena", "Diego", "Sofia", " Javier", "Lucia", "Manuel", "Isabel", "Ricardo", "Claudia", "Fernando", "Marta"]
+    last_names = ["Garcia", "Rodriguez", "Lopez", "Martinez", "Gonzalez", "Perez", "Sanchez", "Ramirez", "Torres", "Flores", "Rivera", "Gomez", "Diaz", "Cruz", "Morales", "Ortiz", "Gutierrez", "Reyes", "Ruiz", "Alvarez"]
+    
+    count = 0
+    for i in range(100):
+        dni = str(random.randint(10000000, 99999999))
+        while db.query(AuthorizedPerson).filter(AuthorizedPerson.dni == dni).first():
+            dni = str(random.randint(10000000, 99999999))
+        
+        full_name = f"{random.choice(first_names)} {random.choice(last_names)}"
+        person = AuthorizedPerson(dni=dni, full_name=full_name)
+        db.add(person)
+        count += 1
+    
+    db.commit()
+    return {"message": f"Successfully added {count} authorized people!"}
+
+def list_authorized_people(db: Session):
+    from app.auth.domain.entities import AuthorizedPerson
+    return db.query(AuthorizedPerson).limit(10).all()
 
