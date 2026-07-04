@@ -29,7 +29,6 @@ def register_user(db: Session, user: UserCreate):
 
 def authenticate_user(db: Session, user: UserLogin):
     db_user = repository.get_user_by_email(db, email=user.email)
-    
     if not db_user or not security.verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales incorrectas")
         raise HTTPException(
