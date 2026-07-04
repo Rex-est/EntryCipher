@@ -46,4 +46,3 @@ def authenticate_user(db: Session, user: UserLogin):
         "token_type": "bearer", 
         "role": db_user.role.value
     }
-
