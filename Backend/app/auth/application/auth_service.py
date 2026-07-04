@@ -3,9 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.infrastructure import repository, security
 from app.auth.schemas.request import UserCreate, UserLogin
-# Importa esto arriba, no dentro de la función
 from app.auth.domain.entities import AuthorizedPerson
-
 
 def register_user(db: Session, user: UserCreate):
     # Regla 1: No correos duplicados
@@ -28,11 +26,18 @@ def register_user(db: Session, user: UserCreate):
 def authenticate_user(db: Session, user: UserLogin):
     db_user = repository.get_user_by_email(db, email=user.email)
     
-    # Validar credenciales
+    # 1. Validar que el usuario exista y la contraseña sea correcta
     if not db_user or not security.verify_password(user.password, db_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, 
             detail="Credenciales incorrectas"
+        )
+    
+    # 2. NUEVA VALIDACIÓN: Verificar si el usuario está activo (para usuarios suspendidos)
+    if not db_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, 
+            detail="Usuario suspendido"
         )
     
     # Crear token
@@ -43,7 +48,6 @@ def authenticate_user(db: Session, user: UserLogin):
         }
     )
     
-    # Manejo de JWT (esto usualmente debería estar en security.py, pero así funciona)
     from jose import jwt
     decoded = jwt.decode(
         access_token,
