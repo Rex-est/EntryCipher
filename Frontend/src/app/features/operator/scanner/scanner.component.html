@@ -1,100 +1,131 @@
-<!-- Liquid Background -->
+<!-- Fondo -->
 <div class="liquid-bg !bg-black">
   <div class="blob w-96 h-96 bg-green-900/20 top-0 -left-20 animate-blob"></div>
   <div class="blob w-96 h-96 bg-blue-900/20 bottom-0 -right-20 animate-blob [animation-delay:2s]"></div>
 </div>
 
 <div class="min-h-screen text-white flex flex-col items-center justify-center p-6 relative z-10">
-  <h1 class="text-3xl font-black mb-8 text-green-500 font-mono tracking-tighter">ENTRY-CIPHER SCANNER v1.0</h1>
-  
+  <h1 class="text-3xl font-black mb-8 text-green-500 font-mono tracking-tighter">
+    ENTRY-CIPHER SCANNER v1.0
+  </h1>
+
   <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-8">
-    
-    <!-- Scanner Column -->
-    <app-glass-card [radius]="32" 
-                    backgroundColor="rgba(0, 0, 0, 0.4)"
-                    class="border-2 !border-green-900 shadow-2xl">
+
+    <!-- Lector QR -->
+    <app-glass-card
+      [radius]="32"
+      backgroundColor="rgba(0, 0, 0, 0.4)"
+      class="border-2 !border-green-900 shadow-2xl">
+
       <div class="p-6 space-y-6">
-        <label class="block text-xs font-mono mb-4 text-green-700 font-bold uppercase tracking-widest text-center">SISTEMA DE ESCANEO ACTIVO</label>
-        
-        <div id="reader" class="overflow-hidden rounded-2xl border-2 border-green-500/30 bg-black"></div>
-        
+        <label class="block text-xs font-mono text-green-700 font-bold uppercase tracking-widest text-center">
+          Sistema de escaneo activo
+        </label>
+
+        <div
+          id="reader"
+          class="overflow-hidden rounded-2xl border-2 border-green-500/30 bg-black">
+        </div>
+
         <div class="space-y-4">
-          <input [(ngModel)]="ticketCode" 
-                 class="w-full p-4 bg-black/40 border border-green-500/30 rounded-2xl text-green-400 text-xl text-center focus:ring-4 focus:ring-green-500/20 outline-none font-mono"
-                 placeholder="O ingresa código manualmente">
-          
+          <input
+            [(ngModel)]="qrPayload"
+            class="w-full p-4 bg-black/40 border border-green-500/30 rounded-2xl text-green-400 text-xl text-center focus:ring-4 focus:ring-green-500/20 outline-none font-mono"
+            placeholder="Escanea o pega el QR dinámico">
+
           <div class="flex gap-3">
-            <button (click)="clear()" 
-                    class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold py-4 rounded-2xl transition-all active:scale-95">
+            <button
+              (click)="clear()"
+              class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold py-4 rounded-2xl transition-all active:scale-95">
               LIMPIAR
             </button>
-            <button (click)="validarTicket()" 
-                    class="flex-[2] bg-green-600 hover:bg-green-500 text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-green-900/20 active:scale-95">
-              VALIDAR
+
+            <button
+              (click)="validarTicket()"
+              [disabled]="isValidating"
+              class="flex-[2] bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-green-900/20 active:scale-95">
+              {{ isValidating ? 'VALIDANDO...' : 'VALIDAR' }}
             </button>
           </div>
         </div>
       </div>
     </app-glass-card>
 
-    <!-- Result Column -->
+    <!-- Resultado -->
     <div class="flex flex-col justify-center">
+
       @if (validationResult; as res) {
-        <app-glass-card [radius]="32" 
-                        backgroundColor="rgba(0, 128, 0, 0.1)"
-                        class="border-2 !border-green-500 shadow-2xl animate-in zoom-in duration-300">
+        <app-glass-card
+          [radius]="32"
+          backgroundColor="rgba(0, 128, 0, 0.1)"
+          class="border-2 !border-green-500 shadow-2xl">
+
           <div class="p-8 space-y-6">
             <div class="text-center">
               <span class="px-4 py-1 rounded-full bg-green-500 text-black text-[10px] font-black uppercase tracking-widest">
                 {{ res.status }}
               </span>
-              <h2 class="text-3xl font-black text-green-400 mt-4 font-mono">{{ res.message }}</h2>
+
+              <h2 class="text-3xl font-black text-green-400 mt-4 font-mono">
+                {{ res.message }}
+              </h2>
             </div>
-            
-            <div class="grid grid-cols-2 gap-4 font-mono">
+
+            <div class="font-mono">
               <div class="p-4 bg-black/30 rounded-2xl border border-green-500/20">
-                <p class="text-[10px] text-green-700 font-bold uppercase">Asistente</p>
-                <p class="text-lg font-bold text-white">{{ res.user.dni }}</p>
-                <p class="text-xs text-slate-400">{{ res.user.email }}</p>
-              </div>
-              <div class="p-4 bg-black/30 rounded-2xl border border-green-500/20">
-                <p class="text-[10px] text-green-700 font-bold uppercase">Entrada</p>
-                <p class="text-lg font-bold text-white">{{ res.ticket.event }}</p>
-                <p class="text-xs text-slate-400">{{ res.ticket.zone }} - ${{ res.ticket.price }}</p>
+                <p class="text-[10px] text-green-700 font-bold uppercase">
+                  Entrada
+                </p>
+
+                <p class="text-lg font-bold text-white">
+                  {{ res.ticket.event }}
+                </p>
+
+                <p class="text-xs text-slate-400">
+                  {{ res.ticket.zone }} - ${{ res.ticket.price }}
+                </p>
               </div>
             </div>
-            
+
             <div class="text-center pt-4">
-              <p class="text-[10px] text-slate-500 uppercase tracking-widest">Validado el {{ res.validation_time | date:'medium' }}</p>
+              <p class="text-[10px] text-slate-500 uppercase tracking-widest">
+                Validado el {{ res.validation_time | date:'medium' }}
+              </p>
             </div>
           </div>
         </app-glass-card>
+
       } @else if (errorMessage) {
-        <app-glass-card [radius]="32" 
-                        backgroundColor="rgba(128, 0, 0, 0.1)"
-                        class="border-2 !border-red-500 shadow-2xl animate-in shake duration-300">
+        <app-glass-card
+          [radius]="32"
+          backgroundColor="rgba(128, 0, 0, 0.1)"
+          class="border-2 !border-red-500 shadow-2xl">
+
           <div class="p-8 text-center space-y-4">
-            <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto">
-              <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </div>
-            <h2 class="text-2xl font-black text-red-400 font-mono uppercase">Error de Validación</h2>
-            <p class="text-red-300/70 font-medium">{{ errorMessage }}</p>
-            <button (click)="clear()" class="text-xs font-bold text-slate-500 hover:text-white uppercase tracking-widest transition-colors">
+            <h2 class="text-2xl font-black text-red-400 font-mono uppercase">
+              Error de validación
+            </h2>
+
+            <p class="text-red-300/70 font-medium">
+              {{ errorMessage }}
+            </p>
+
+            <button
+              (click)="clear()"
+              class="text-xs font-bold text-slate-500 hover:text-white uppercase tracking-widest transition-colors">
               Intentar de nuevo
             </button>
           </div>
         </app-glass-card>
+
       } @else {
         <div class="text-center p-8 space-y-4 opacity-40">
-          <svg class="w-20 h-20 text-green-900 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 4v1m6 11h2m-6 0h-2v-4h2v4zm0-12v4m0 0h4m-4 0H8m4 0h4m-4 4h4m-4 0H8m4 0h4" />
-          </svg>
-          <p class="text-green-800 font-mono text-sm uppercase tracking-widest">Esperando escaneo de QR...</p>
+          <p class="text-green-800 font-mono text-sm uppercase tracking-widest">
+            Esperando escaneo de QR...
+          </p>
         </div>
       }
+
     </div>
   </div>
 </div>
-

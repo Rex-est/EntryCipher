@@ -55,7 +55,7 @@ export class MyTicketsComponent implements OnInit {
   async generateQR(ticketCode: string) {
     this.ticketService.getDynamicQR(ticketCode).subscribe(async res => {
       try {
-        const qrImage = await QRCode.toDataURL(`${ticketCode}|${res.dynamic_token}`, {
+        const qrImage = await QRCode.toDataURL(res.qr_payload, {
           width: 300,
           margin: 2,
           color: {
