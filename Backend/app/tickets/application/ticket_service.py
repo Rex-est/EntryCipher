@@ -1,154 +1,206 @@
+import base64
 import secrets
-from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
-from app.tickets.domain.entities import Ticket
-from app.events.domain.entities import Event, EventZone, PricingTier
+import time
 from datetime import datetime
+
 import pyotp
+from fastapi import HTTPException, status
+from sqlalchemy import update
+from sqlalchemy.orm import Session
+
+from app.events.domain.entities import Event, EventZone, PricingTier
+from app.tickets.domain.entities import Ticket
+
 
 def buy_ticket(db: Session, event_id: int, user_id: int, zone_id: int):
-    # 1. Verificar si el evento existe
     event = db.query(Event).filter(Event.id == event_id).first()
+
     if not event:
-        raise HTTPException(status_code=404, detail="El evento solicitado no existe.")
-
-    # 2. Verificar si la zona existe y pertenece al evento
-    zone = db.query(EventZone).filter(EventZone.id == zone_id, EventZone.event_id == event_id).first()
-    if not zone:
-        raise HTTPException(status_code=404, detail="La zona seleccionada no existe para este evento.")
-
-    # 2.5 Verificar límite de compra por usuario
-    user_tickets_count = db.query(Ticket).filter(
-        Ticket.event_id == event_id, 
-        Ticket.user_id == user_id
-    ).count()
-    
-    if user_tickets_count >= (event.max_tickets_per_user or 4):
         raise HTTPException(
-            status_code=400, 
-            detail=f"Has alcanzado el límite máximo de {event.max_tickets_per_user} entradas para este evento."
+            status_code=404,
+            detail="El evento solicitado no existe."
         )
 
-    # 3. Verificar fechas de venta
-    now = datetime.utcnow()
-    if event.start_presale_date and now < event.start_presale_date:
-        raise HTTPException(status_code=400, detail="La venta aún no ha comenzado.")
-    if event.end_publish_date and now > event.end_publish_date:
-        raise HTTPException(status_code=400, detail="La venta para este evento ha finalizado.")
+    zone = db.query(EventZone).filter(
+        EventZone.id == zone_id,
+        EventZone.event_id == event_id
+    ).first()
 
-    # 4. Encontrar el Tier (Fase de precio) activo
-    # Criterio: El primer tier activo que tenga stock
+    if not zone:
+        raise HTTPException(
+            status_code=404,
+            detail="La zona seleccionada no existe para este evento."
+        )
+
+    user_tickets_count = db.query(Ticket).filter(
+        Ticket.event_id == event_id,
+        Ticket.user_id == user_id
+    ).count()
+
+    if user_tickets_count >= (event.max_tickets_per_user or 4):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Has alcanzado el límite máximo de "
+                f"{event.max_tickets_per_user} entradas para este evento."
+            )
+        )
+
+    now = datetime.utcnow()
+
+    if event.start_presale_date and now < event.start_presale_date:
+        raise HTTPException(
+            status_code=400,
+            detail="La venta aún no ha comenzado."
+        )
+
+    if event.end_publish_date and now > event.end_publish_date:
+        raise HTTPException(
+            status_code=400,
+            detail="La venta para este evento ha finalizado."
+        )
+
     active_tier = None
+
     tiers = db.query(PricingTier).filter(
         PricingTier.zone_id == zone_id,
-        PricingTier.is_active == True
+        PricingTier.is_active.is_(True)
     ).order_by(PricingTier.price.asc()).all()
 
     for tier in tiers:
-        # Contar cuántos tickets se han vendido en este tier
-        # (Para una implementación más robusta, el Ticket debería tener un tier_id)
-        # Por ahora, comparamos contra el stock_limit de la zona o del tier
         sold_in_tier = db.query(Ticket).filter(
             Ticket.zone_id == zone_id,
-            Ticket.price_paid == tier.price # Un proxy para el tier
+            Ticket.price_paid == tier.price
         ).count()
-        
+
         if sold_in_tier < tier.stock_limit:
             active_tier = tier
             break
-    
+
     if not active_tier:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, 
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="¡Sold Out! No hay fases de precio disponibles con stock para esta zona."
         )
-
-    # 5. Generar semilla aleatoria para el QR
-    seed = secrets.token_hex(16)
 
     new_ticket = Ticket(
         event_id=event_id,
         user_id=user_id,
         zone_id=zone_id,
         price_paid=active_tier.price,
-        qr_seed=seed
+        qr_seed=secrets.token_hex(16)
     )
-    
+
     db.add(new_ticket)
     db.commit()
     db.refresh(new_ticket)
+
     return new_ticket
 
+
 def get_my_tickets(db: Session, user_id: int):
-    return db.query(Ticket).filter(Ticket.user_id == user_id).all()
+    return db.query(Ticket).filter(
+        Ticket.user_id == user_id
+    ).all()
+
+
+QR_TOKEN_INTERVAL_SECONDS = 30
+
+
+def _get_ticket_totp(ticket: Ticket):
+    b32_seed = base64.b32encode(ticket.qr_seed.encode()).decode()
+
+    return pyotp.TOTP(
+        b32_seed,
+        interval=QR_TOKEN_INTERVAL_SECONDS
+    )
+
 
 def get_dynamic_qr_token(db: Session, ticket_code: str, user_id: int):
     ticket = db.query(Ticket).filter(
-        Ticket.ticket_code == ticket_code, 
+        Ticket.ticket_code == ticket_code,
         Ticket.user_id == user_id
     ).first()
-    
-    if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket no encontrado")
 
-    import base64
-    b32_seed = base64.b32encode(ticket.qr_seed.encode()).decode()
-    totp = pyotp.TOTP(b32_seed, interval=60)
-    
-    return {
-        "dynamic_token": totp.now(),
-        "expires_in": totp.interval - (datetime.now().timestamp() % totp.interval)
-    }
-    
-def validate_ticket(db: Session, combined_code: str):
-    combined_code = combined_code.strip()
-    # 1. Determinar si es validación por QR (combinado) o manual (solo código)
-    is_qr_validation = "|" in combined_code
-    
-    if is_qr_validation:
-        ticket_code, dynamic_token = combined_code.split("|", 1)
-        ticket_code = ticket_code.strip()
-        dynamic_token = dynamic_token.strip()
-    else:
-        ticket_code = combined_code
-        dynamic_token = None
-    
-    ticket = db.query(Ticket).filter(Ticket.ticket_code == ticket_code).first()
-    
     if not ticket:
-        raise HTTPException(status_code=404, detail="¡ALERTA! Ticket no encontrado.")
-    
+        raise HTTPException(
+            status_code=404,
+            detail="Ticket no encontrado."
+        )
+
     if ticket.is_used:
-        raise HTTPException(status_code=400, detail="¡ACCESO DENEGADO! Ya usado.")
+        raise HTTPException(
+            status_code=409,
+            detail="Este ticket ya fue utilizado."
+        )
 
-    # 2. Si es validación por QR, verificar el token dinámico (TOTP)
-    if is_qr_validation:
-        import base64
-        b32_seed = base64.b32encode(ticket.qr_seed.encode()).decode()
-        totp = pyotp.TOTP(b32_seed, interval=60)
-        
-        if not totp.verify(dynamic_token):
-            raise HTTPException(status_code=400, detail="CÓDIGO EXPIRADO O INVÁLIDO.")
+    totp = _get_ticket_totp(ticket)
+    dynamic_token = totp.now()
 
-    # 3. Obtener datos del usuario y del ticket
-    from app.auth.domain.entities import User
-    from app.events.domain.entities import Event, EventZone
-    
-    user = db.query(User).filter(User.id == ticket.user_id).first()
-    event = db.query(Event).filter(Event.id == ticket.event_id).first()
-    zone = db.query(EventZone).filter(EventZone.id == ticket.zone_id).first()
+    expires_in = QR_TOKEN_INTERVAL_SECONDS - (
+        int(time.time()) % QR_TOKEN_INTERVAL_SECONDS
+    )
 
-    ticket.is_used = True
+    return {
+        "dynamic_token": dynamic_token,
+        "expires_in": expires_in,
+        "qr_payload": f"{ticket.ticket_code}|{dynamic_token}"
+    }
+
+
+def validate_dynamic_ticket(
+    db: Session,
+    ticket_code: str,
+    dynamic_token: str
+):
+    ticket = db.query(Ticket).filter(
+        Ticket.ticket_code == ticket_code
+    ).first()
+
+    if not ticket:
+        raise HTTPException(
+            status_code=404,
+            detail="Ticket no encontrado."
+        )
+
+    totp = _get_ticket_totp(ticket)
+
+    if not totp.verify(dynamic_token, valid_window=0):
+        raise HTTPException(
+            status_code=401,
+            detail="Código dinámico inválido o expirado."
+        )
+
+    result = db.execute(
+        update(Ticket)
+        .where(
+            Ticket.id == ticket.id,
+            Ticket.is_used.is_(False)
+        )
+        .values(is_used=True)
+    )
+
+    if result.rowcount != 1:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Este ticket ya fue utilizado."
+        )
+
     db.commit()
-    db.refresh(ticket)
-    
+
+    event = db.query(Event).filter(
+        Event.id == ticket.event_id
+    ).first()
+
+    zone = db.query(EventZone).filter(
+        EventZone.id == ticket.zone_id
+    ).first()
+
     return {
         "status": "SUCCESS",
         "message": "ACCESO AUTORIZADO",
-        "user": {
-            "dni": user.dni,
-            "email": user.email
-        },
         "ticket": {
             "event": event.name if event else "Desconocido",
             "zone": zone.name if zone else "Desconocido",
@@ -156,4 +208,3 @@ def validate_ticket(db: Session, combined_code: str):
         },
         "validation_time": datetime.utcnow()
     }
-
