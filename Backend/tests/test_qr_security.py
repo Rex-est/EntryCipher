@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.auth.application import auth_service
+from app.auth.domain.entities import AuthorizedPerson
 from app.auth.schemas.request import UserCreate
 from app.events.infrastructure import repository as event_repo
 from app.events.schemas.request import (
@@ -16,6 +17,14 @@ from app.tickets.application import ticket_service
 
 
 def _create_ticket_for_qr_security(db, email: str, dni: str):
+    authorized_person = AuthorizedPerson(
+        dni=dni,
+        full_name=f"Usuario QR de prueba {dni}"
+    )
+
+    db.add(authorized_person)
+    db.commit()
+
     user = auth_service.register_user(
         db,
         UserCreate(

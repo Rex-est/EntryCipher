@@ -88,7 +88,7 @@ def test_suspended_user_cannot_login(db):
     with pytest.raises(HTTPException) as exc:
         auth_service.authenticate_user(db, login_data)
 
-    assert exc.value.status_code == 401
+    assert exc.value.status_code == 403
 
 
 def test_suspended_user_cannot_use_existing_token(db):

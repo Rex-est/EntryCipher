@@ -6,9 +6,11 @@ import { ScannerComponent } from './features/operator/scanner/scanner.component'
 import { ClientDashboardComponent } from './features/client/dashboard/dashboard.component';
 import { EventDetailsComponent } from './features/client/event-details/event-details.component';
 import { MyTicketsComponent } from './features/client/my-tickets/my-tickets.component';
+import { LandingPageComponent } from './features/landing/landing-page.component';
 import { authGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
+  { path: '', component: LandingPageComponent },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   
@@ -48,6 +50,5 @@ export const routes: Routes = [
     data: { role: 'USER' } 
   },
 
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
-  { path: '**', redirectTo: 'login' }
+  { path: '**', redirectTo: '' }
 ];

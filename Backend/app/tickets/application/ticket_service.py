@@ -80,7 +80,10 @@ def buy_ticket(db: Session, event_id: int, user_id: int, zone_id: int):
     if not active_tier:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="¡Sold Out! No hay fases de precio disponibles con stock para esta zona."
+            detail=(
+                "¡Sold Out! No hay fases de precio disponibles "
+                "con stock para esta zona."
+            )
         )
 
     new_ticket = Ticket(
@@ -208,3 +211,59 @@ def validate_dynamic_ticket(
         },
         "validation_time": datetime.utcnow()
     }
+
+
+def seed_authorized_people(db: Session):
+    from app.auth.domain.entities import AuthorizedPerson
+    import random
+
+    db.query(AuthorizedPerson).delete()
+
+    first_names = [
+        "Juan", "Maria", "Jose", "Ana", "Luis", "Carmen", "Pedro",
+        "Laura", "Carlos", "Elena", "Diego", "Sofia", "Javier",
+        "Lucia", "Manuel", "Isabel", "Ricardo", "Claudia",
+        "Fernando", "Marta"
+    ]
+
+    last_names = [
+        "Garcia", "Rodriguez", "Lopez", "Martinez", "Gonzalez",
+        "Perez", "Sanchez", "Ramirez", "Torres", "Flores",
+        "Rivera", "Gomez", "Diaz", "Cruz", "Morales", "Ortiz",
+        "Gutierrez", "Reyes", "Ruiz", "Alvarez"
+    ]
+
+    count = 0
+
+    for _ in range(100):
+        dni = str(random.randint(10000000, 99999999))
+
+        while db.query(AuthorizedPerson).filter(
+            AuthorizedPerson.dni == dni
+        ).first():
+            dni = str(random.randint(10000000, 99999999))
+
+        full_name = (
+            f"{random.choice(first_names)} "
+            f"{random.choice(last_names)}"
+        )
+
+        person = AuthorizedPerson(
+            dni=dni,
+            full_name=full_name
+        )
+
+        db.add(person)
+        count += 1
+
+    db.commit()
+
+    return {
+        "message": f"Successfully added {count} authorized people!"
+    }
+
+
+def list_authorized_people(db: Session):
+    from app.auth.domain.entities import AuthorizedPerson
+
+    return db.query(AuthorizedPerson).limit(10).all()

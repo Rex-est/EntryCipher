@@ -16,10 +16,15 @@ from shared.security.dependencies import (
     require_operator
 )
 
+
 router = APIRouter()
 
 
-@router.post("/buy", response_model=TicketResponse, summary="Comprar una entrada")
+@router.post(
+    "/buy",
+    response_model=TicketResponse,
+    summary="Comprar una entrada"
+)
 def purchase_ticket(
     data: TicketPurchase,
     db: Session = Depends(get_db),
@@ -75,3 +80,25 @@ def get_qr_code(
         ticket_code,
         current_user.id
     )
+
+
+@router.get(
+    "/list-authorized",
+    summary="Listar personas autorizadas para pruebas"
+)
+def list_authorized(
+    db: Session = Depends(get_db),
+    staff_user: User = Depends(require_operator)
+):
+    return ticket_service.list_authorized_people(db)
+
+
+@router.post(
+    "/seed-authorized",
+    summary="Cargar personas autorizadas para pruebas"
+)
+def seed_authorized(
+    db: Session = Depends(get_db),
+    staff_user: User = Depends(require_operator)
+):
+    return ticket_service.seed_authorized_people(db)
