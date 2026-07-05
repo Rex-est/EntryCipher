@@ -82,7 +82,13 @@ def test_access_token_uses_fifteen_minute_expiration():
     assert remaining_seconds <= 15 * 60
     assert remaining_seconds > 14 * 60
 
+def test_access_token_contains_expected_issuer_and_audience():
+    token = security.create_access_token({"sub": "claims-test"})
+    decoded = decode_test_token(token)
 
+    assert decoded["iss"] == security.JWT_ISSUER
+    assert decoded["aud"] == security.JWT_AUDIENCE
+    
 def test_suspended_user_cannot_login(db):
     user_data = UserCreate(
         email="suspended-login@test.com",
