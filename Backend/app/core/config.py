@@ -42,7 +42,7 @@ class Settings(BaseSettings):
 
         if not identifier:
             raise ValueError(
-                "Los identificadores JWT no pueden estar vacios."
+                "Los identificadores JWT no pueden estar vacíos."
             )
 
         return identifier
