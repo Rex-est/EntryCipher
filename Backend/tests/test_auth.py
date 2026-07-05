@@ -203,3 +203,31 @@ def test_token_with_invalid_issuer_is_rejected(db):
         get_current_user(token=invalid_token, db=db)
 
     assert exc.value.status_code == 401
+
+def test_token_with_invalid_audience_is_rejected(db):
+    user_data = UserCreate(
+        email="invalid-audience@test.com",
+        password="password123",
+        dni="12345678X"
+    )
+    auth_service.register_user(db, user_data)
+
+    login_data = UserLogin(
+        email="invalid-audience@test.com",
+        password="password123"
+    )
+    login_response = auth_service.authenticate_user(db, login_data)
+
+    claims = decode_test_token(login_response["access_token"])
+    claims["aud"] = "untrusted-frontend"
+
+    invalid_token = jwt.encode(
+        claims,
+        security.SECRET_KEY,
+        algorithm=security.ALGORITHM
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(token=invalid_token, db=db)
+
+    assert exc.value.status_code == 401
