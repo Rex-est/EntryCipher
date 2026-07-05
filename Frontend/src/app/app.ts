@@ -10,5 +10,5 @@ import { RouterOutlet } from '@angular/router';
 })
 // 👇 Fíjate que diga AppComponent
 export class AppComponent {
-  title = 'SafeTicket-Frontend';
+  title = 'EntryCipher-Frontend';
 }
