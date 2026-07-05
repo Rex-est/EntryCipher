@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from shared.database.connection import get_db
-from shared.security.dependencies import require_admin
-from app.auth.domain.entities import User
+from app.auth.domain.entities import RoleEnum, User
 from app.events.domain.entities import Event
 from app.tickets.domain.entities import Ticket
+from shared.database.connection import get_db
+from shared.security.dependencies import require_admin
 
 
 router = APIRouter()
@@ -49,7 +49,7 @@ def list_buyers(
     db: Session = Depends(get_db),
     admin_user: User = Depends(require_admin)
 ):
-    buyers = db.query(User).filter(User.role == "USER").all()
+    buyers = db.query(User).filter(User.role == RoleEnum.USER).all()
 
     return [
         {
@@ -62,7 +62,10 @@ def list_buyers(
     ]
 
 
-@router.post("/users/{user_id}/toggle-status", summary="Activar o suspender un comprador")
+@router.post(
+    "/users/{user_id}/toggle-status",
+    summary="Activar o suspender un comprador"
+)
 def toggle_user_status(
     user_id: int,
     db: Session = Depends(get_db),
@@ -73,12 +76,23 @@ def toggle_user_status(
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Usuario no encontrado"
+            detail="Usuario no encontrado."
+        )
+
+    if user.id == admin_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No puedes cambiar el estado de tu propia cuenta."
+        )
+
+    if user.role != RoleEnum.USER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Esta ruta solo permite administrar cuentas de compradores."
         )
 
     user.is_active = not user.is_active
 
-    # Al suspender una cuenta, invalida su sesión activa.
     if not user.is_active:
         user.last_jti = None
 
@@ -86,6 +100,6 @@ def toggle_user_status(
     db.refresh(user)
 
     return {
-        "message": "Estado actualizado",
+        "message": "Estado actualizado.",
         "is_active": user.is_active
     }
