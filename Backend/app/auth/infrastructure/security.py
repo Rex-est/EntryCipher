@@ -10,6 +10,8 @@ from app.core.config import settings
 SECRET_KEY = settings.jwt_secret_key
 ALGORITHM = settings.jwt_algorithm
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
+JWT_ISSUER = settings.jwt_issuer
+JWT_AUDIENCE = settings.jwt_audience
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
