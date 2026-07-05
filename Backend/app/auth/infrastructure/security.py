@@ -32,7 +32,9 @@ def create_access_token(data: dict):
 
     to_encode.update({
         "exp": expire,
-        "jti": secrets.token_hex(8)
+        "jti": secrets.token_hex(8),
+        "iss": JWT_ISSUER,
+        "aud": JWT_AUDIENCE
     })
 
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
