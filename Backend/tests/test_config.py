@@ -19,3 +19,26 @@ def test_settings_accepts_valid_jwt_secret_key():
     )
 
     assert settings.access_token_expire_minutes == 15
+
+def test_settings_rejects_blank_jwt_issuer():
+    with pytest.raises(
+        ValidationError,
+        match="identificadores JWT no pueden estar vacíos"
+    ):
+        Settings(
+            database_url="sqlite:///./test.db",
+            jwt_secret_key="a" * 32,
+            jwt_issuer="   "
+        )
+
+
+def test_settings_rejects_blank_jwt_audience():
+    with pytest.raises(
+        ValidationError,
+        match="identificadores JWT no pueden estar vacíos"
+    ):
+        Settings(
+            database_url="sqlite:///./test.db",
+            jwt_secret_key="a" * 32,
+            jwt_audience=""
+        )

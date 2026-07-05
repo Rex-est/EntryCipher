@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
 
+    jwt_issuer: str = "entrycipher-api"
+    jwt_audience: str = "entrycipher-frontend"
+
     app_environment: str = "development"
 
     cors_allowed_origins: str = (
@@ -29,7 +32,20 @@ class Settings(BaseSettings):
             raise ValueError(
                 "JWT_SECRET_KEY debe tener al menos 32 caracteres."
             )
+
         return value
+
+    @field_validator("jwt_issuer", "jwt_audience")
+    @classmethod
+    def validate_jwt_claim_identifier(cls, value: str) -> str:
+        identifier = value.strip()
+
+        if not identifier:
+            raise ValueError(
+                "Los identificadores JWT no pueden estar vacíos."
+            )
+
+        return identifier
 
     @field_validator("app_environment")
     @classmethod
@@ -90,7 +106,7 @@ class Settings(BaseSettings):
             for origin in self.cors_origins
         ):
             raise ValueError(
-                "Producción no puede usar orígenes localhost en CORS."
+                "Produccion no puede usar origenes localhost en CORS."
             )
 
         if any(
@@ -98,7 +114,7 @@ class Settings(BaseSettings):
             for origin in self.cors_origins
         ):
             raise ValueError(
-                "Producción debe usar únicamente orígenes HTTPS en CORS."
+                "Produccion debe usar unicamente origenes HTTPS en CORS."
             )
 
         return self

@@ -1,11 +1,16 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
-from shared.database.connection import get_db
 from app.auth.domain.entities import User
-from app.auth.infrastructure.security import SECRET_KEY, ALGORITHM
+from app.auth.infrastructure.security import (
+    ALGORITHM,
+    JWT_AUDIENCE,
+    JWT_ISSUER,
+    SECRET_KEY,
+)
+from shared.database.connection import get_db
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -22,7 +27,17 @@ def get_current_user(
     )
 
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            audience=JWT_AUDIENCE,
+            issuer=JWT_ISSUER,
+            options={
+                "require_aud": True,
+                "require_iss": True
+            }
+        )
 
         email: str = payload.get("sub")
         jti: str = payload.get("jti")
@@ -43,7 +58,10 @@ def get_current_user(
     if not user.last_jti or jti != user.last_jti:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="La sesión no es válida o fue reemplazada por un nuevo inicio de sesión."
+            detail=(
+                "La sesión no es válida o fue reemplazada por "
+                "un nuevo inicio de sesión."
+            )
         )
 
     return user
@@ -53,7 +71,10 @@ def require_admin(current_user: User = Depends(get_current_user)):
     if current_user.role.value != "ADMIN":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Operación denegada. Se requieren privilegios de Administrador."
+            detail=(
+                "Operación denegada. "
+                "Se requieren privilegios de Administrador."
+            )
         )
 
     return current_user
@@ -63,7 +84,10 @@ def require_operator(current_user: User = Depends(get_current_user)):
     if current_user.role.value not in ["OPERATOR", "ADMIN"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acceso denegado. Se requieren permisos de Operador o Administrador."
+            detail=(
+                "Acceso denegado. Se requieren permisos de "
+                "Operador o Administrador."
+            )
         )
 
     return current_user
