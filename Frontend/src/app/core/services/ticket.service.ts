@@ -21,16 +21,17 @@ export interface TicketResponse {
 export interface DynamicQRResponse {
   dynamic_token: string;
   expires_in: number;
+  qr_payload: string;
+}
+
+export interface TicketValidationRequest {
+  ticket_code: string;
+  dynamic_token: string;
 }
 
 export interface ValidationResponse {
   status: string;
   message: string;
-  user: {
-    dni: string;
-    email: string;
-    full_name: string;
-  };
   ticket: {
     event: string;
     zone: string;
@@ -55,10 +56,17 @@ export class TicketService {
   }
 
   getDynamicQR(ticketCode: string): Observable<DynamicQRResponse> {
-    return this.http.get<DynamicQRResponse>(`${this.apiUrl}generate-qr/${ticketCode}`);
+    return this.http.get<DynamicQRResponse>(
+      `${this.apiUrl}generate-qr/${ticketCode}`
+    );
   }
 
-  validateTicket(combinedCode: string): Observable<ValidationResponse> {
-    return this.http.post<ValidationResponse>(`${this.apiUrl}validate/${combinedCode}`, {});
+  validateTicket(
+    data: TicketValidationRequest
+  ): Observable<ValidationResponse> {
+    return this.http.post<ValidationResponse>(
+      `${this.apiUrl}validate`,
+      data
+    );
   }
 }
