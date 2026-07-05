@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,15 @@ class Settings(BaseSettings):
 
     jwt_issuer: str = "entrycipher-api"
     jwt_audience: str = "entrycipher-frontend"
+
+    app_environment: str = "development"
+
+    cors_allowed_origins: str = (
+        "http://localhost:4200,"
+        "http://127.0.0.1:4200,"
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173"
+    )
 
     @field_validator("jwt_secret_key")
     @classmethod
@@ -33,10 +42,82 @@ class Settings(BaseSettings):
 
         if not identifier:
             raise ValueError(
-                "Los identificadores JWT no pueden estar vacíos."
+                "Los identificadores JWT no pueden estar vacios."
             )
 
         return identifier
+
+    @field_validator("app_environment")
+    @classmethod
+    def validate_app_environment(cls, value: str) -> str:
+        environment = value.strip().lower()
+
+        if environment not in {"development", "test", "production"}:
+            raise ValueError(
+                "APP_ENVIRONMENT debe ser development, test o production."
+            )
+
+        return environment
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def validate_cors_allowed_origins(cls, value: str) -> str:
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in value.split(",")
+            if origin.strip()
+        ]
+
+        if not origins:
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS debe contener al menos un origen."
+            )
+
+        if any("*" in origin for origin in origins):
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS no permite comodines."
+            )
+
+        if any(
+            not origin.startswith(("http://", "https://"))
+            for origin in origins
+        ):
+            raise ValueError(
+                "Cada origen CORS debe iniciar con http:// o https://."
+            )
+
+        return ",".join(origins)
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return self.cors_allowed_origins.split(",")
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_environment == "production"
+
+    @model_validator(mode="after")
+    def validate_production_cors(self):
+        if not self.is_production:
+            return self
+
+        if any(
+            origin.startswith(("http://localhost", "http://127.0.0.1"))
+            for origin in self.cors_origins
+        ):
+            raise ValueError(
+                "Produccion no puede usar origenes localhost en CORS."
+            )
+
+        if any(
+            not origin.startswith("https://")
+            for origin in self.cors_origins
+        ):
+            raise ValueError(
+                "Produccion debe usar unicamente origenes HTTPS en CORS."
+            )
+
+        return self
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
