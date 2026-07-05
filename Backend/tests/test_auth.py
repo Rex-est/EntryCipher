@@ -88,7 +88,7 @@ def test_access_token_contains_expected_issuer_and_audience():
 
     assert decoded["iss"] == security.JWT_ISSUER
     assert decoded["aud"] == security.JWT_AUDIENCE
-    
+
 def test_suspended_user_cannot_login(db):
     user_data = UserCreate(
         email="suspended-login@test.com",
@@ -175,3 +175,31 @@ def test_previous_session_token_is_rejected(db):
     )
 
     assert current_user.email == "session-replaced@test.com"
+
+def test_token_with_invalid_issuer_is_rejected(db):
+    user_data = UserCreate(
+        email="invalid-issuer@test.com",
+        password="password123",
+        dni="12345678X"
+    )
+    auth_service.register_user(db, user_data)
+
+    login_data = UserLogin(
+        email="invalid-issuer@test.com",
+        password="password123"
+    )
+    login_response = auth_service.authenticate_user(db, login_data)
+
+    claims = decode_test_token(login_response["access_token"])
+    claims["iss"] = "untrusted-api"
+
+    invalid_token = jwt.encode(
+        claims,
+        security.SECRET_KEY,
+        algorithm=security.ALGORITHM
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(token=invalid_token, db=db)
+
+    assert exc.value.status_code == 401
