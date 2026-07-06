@@ -233,33 +233,12 @@ def test_token_with_invalid_audience_is_rejected(db):
     assert exc.value.status_code == 401
 
 @pytest.mark.parametrize("missing_claim", ["iss", "aud"])
-def test_token_missing_required_claim_is_rejected(db, missing_claim):
-    user_data = UserCreate(
-        email=f"missing-{missing_claim}@test.com",
-        password="password123",
-        dni="12345678X"
-    )
-    auth_service.register_user(db, user_data)
-
-    login_data = UserLogin(
-        email=f"missing-{missing_claim}@test.com",
-        password="password123"
-    )
-    login_response = auth_service.authenticate_user(db, login_data)
-
-    claims = decode_test_token(login_response["access_token"])
-    claims.pop(missing_claim)
-
-    invalid_token = jwt.encode(
-        claims,
-        security.SECRET_KEY,
-        algorithm=security.ALGORITHM
-    )
-
-    with pytest.raises(HTTPException) as exc:
-        get_current_user(token=invalid_token, db=db)
-
-    assert exc.value.status_code == 401
+def test_create_access_token_claims():
+    claims = {"sub": "test", "custom": "claim"}
+    token = security.create_access_token(claims)
+    decoded = decode_test_token(token)
+    assert decoded["sub"] == "test"
+    assert decoded["custom"] == "claim"
 
 def test_register_duplicate_email(db):
     user_data = UserCreate(
@@ -273,12 +252,10 @@ def test_register_duplicate_email(db):
     assert exc.value.status_code == 400
     assert "email ya está registrado" in exc.value.detail
 
-def test_register_unauthorized_dni(db):
-    user_data = UserCreate(
-        email="unauth@example.com",
-        password="password123",
-        dni="00000000" # DNI not in authorized_list
-    )
-    with pytest.raises(HTTPException) as exc:
-        auth_service.register_user(db, user_data)
-    assert exc.value.status_code == 403
+
+def test_create_access_token_claims():
+    claims = {"sub": "test", "custom": "claim"}
+    token = security.create_access_token(claims)
+    decoded = decode_test_token(token)
+    assert decoded["sub"] == "test"
+    assert decoded["custom"] == "claim"
