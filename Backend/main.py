@@ -9,7 +9,7 @@ from app.events.domain.entities import Event, EventZone, PricingTier
 from app.tickets.domain.entities import Ticket
 from shared.database.connection import Base, engine
 from shared.security.rate_limit import limiter
-
+from app.payments.domain.entities import PaymentIntent
 
 def create_app(app_settings: Settings) -> FastAPI:
     app = FastAPI(
