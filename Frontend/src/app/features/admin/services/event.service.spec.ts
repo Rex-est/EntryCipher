@@ -45,4 +45,15 @@ describe('EventService', () => {
     expect(req.request.method).toBe('POST');
     req.flush(mockRes);
   });
+
+  it('debe manejar error en getEvents', () => {
+    service.getEvents().subscribe({
+      error: (err) => {
+        expect(err.status).toBe(500);
+      }
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/events/`);
+    req.flush('Error', { status: 500, statusText: 'Server Error' });
+  });
 });
