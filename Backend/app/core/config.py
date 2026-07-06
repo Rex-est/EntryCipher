@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 
 from pydantic import field_validator, model_validator
@@ -17,6 +18,12 @@ class Settings(BaseSettings):
     jwt_audience: str = "entrycipher-frontend"
 
     app_environment: str = "development"
+
+    # SafeTicket Pay - Crypto Sandbox
+    payments_demo_mode: bool = True
+    payment_expiry_minutes: int = 10
+    crypto_usdt_pen_rate: Decimal = Decimal("3.7500")
+    crypto_confirmations_required: int = 3
 
     cors_allowed_origins: str = (
         "http://localhost:4200,"
@@ -58,6 +65,39 @@ class Settings(BaseSettings):
             )
 
         return environment
+
+    @field_validator("payment_expiry_minutes")
+    @classmethod
+    def validate_payment_expiry_minutes(cls, value: int) -> int:
+        if not 1 <= value <= 60:
+            raise ValueError(
+                "PAYMENT_EXPIRY_MINUTES debe estar entre 1 y 60."
+            )
+
+        return value
+
+    @field_validator("crypto_usdt_pen_rate")
+    @classmethod
+    def validate_crypto_usdt_pen_rate(cls, value: Decimal) -> Decimal:
+        if value <= Decimal("0"):
+            raise ValueError(
+                "CRYPTO_USDT_PEN_RATE debe ser mayor que cero."
+            )
+
+        return value
+
+    @field_validator("crypto_confirmations_required")
+    @classmethod
+    def validate_crypto_confirmations_required(
+        cls,
+        value: int
+    ) -> int:
+        if not 1 <= value <= 12:
+            raise ValueError(
+                "CRYPTO_CONFIRMATIONS_REQUIRED debe estar entre 1 y 12."
+            )
+
+        return value
 
     @field_validator("cors_allowed_origins")
     @classmethod
