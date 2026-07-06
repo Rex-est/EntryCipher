@@ -195,6 +195,9 @@ def test_get_payment_intent_not_found(db):
         payment_service.get_payment_intent_for_user(db, "NONEXISTENT", user.id)
     assert exc.value.status_code == 404
 
+def test_create_event_check(db):
+    event = create_payment_event(db)
+
 def test_simulate_payment_detection_demo_disabled(db):
     from app.core.config import settings
     original_demo = settings.payments_demo_mode
