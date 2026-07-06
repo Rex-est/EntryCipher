@@ -65,3 +65,104 @@ def test_sold_out_zone(db):
     with pytest.raises(HTTPException) as exc:
         ticket_service.buy_ticket(db, db_event.id, user2.id, zone_id)
     assert "Sold Out" in exc.value.detail
+
+def test_buy_ticket_event_not_found(db):
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.buy_ticket(db, 999, 1, 1)
+    assert exc.value.status_code == 404
+
+def test_buy_ticket_zone_not_found(db):
+    event_data = EventCreate(name="Event", location="Loc", date=datetime.utcnow())
+    db_event = event_repo.create_event(db, event_data)
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.buy_ticket(db, db_event.id, 1, 999)
+    assert exc.value.status_code == 404
+
+def test_buy_ticket_presale_not_started(db, monkeypatch):
+    from datetime import timedelta
+    event_data = EventCreate(
+        name="Event", location="Loc", date=datetime.utcnow(),
+        start_presale_date=datetime.utcnow() + timedelta(days=1),
+        zones=[EventZoneCreate(name="Zone", total_capacity=10, tiers=[PricingTierCreate(name="T1", price=10, stock_limit=1)])]
+    )
+    db_event = event_repo.create_event(db, event_data)
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.buy_ticket(db, db_event.id, 1, db_event.zones[0].id)
+    assert "venta aún no ha comenzado" in exc.value.detail
+
+def test_buy_ticket_ended(db, monkeypatch):
+    from datetime import timedelta
+    event_data = EventCreate(
+        name="Event", location="Loc", date=datetime.utcnow(),
+        end_publish_date=datetime.utcnow() - timedelta(days=1),
+        zones=[EventZoneCreate(name="Zone", total_capacity=10, tiers=[PricingTierCreate(name="T1", price=10, stock_limit=1)])]
+    )
+    db_event = event_repo.create_event(db, event_data)
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.buy_ticket(db, db_event.id, 1, db_event.zones[0].id)
+    assert "venta para este evento ha finalizado" in exc.value.detail
+
+@pytest.fixture
+def setup_ticket(db):
+    from app.auth.domain.entities import AuthorizedPerson
+    # Add our test DNI so registration passes
+    auth_person = AuthorizedPerson(dni="555", full_name="Test User")
+    db.add(auth_person)
+    db.commit()
+    
+    user = auth_service.register_user(db, UserCreate(email="qrtest@test.com", password="pwd", dni="555"))
+    event_data = EventCreate(
+        name="QR Event", location="Loc", date=datetime.utcnow(),
+        zones=[EventZoneCreate(name="Zone", total_capacity=10, tiers=[PricingTierCreate(name="T1", price=10, stock_limit=1)])]
+    )
+    db_event = event_repo.create_event(db, event_data)
+    ticket = ticket_service.buy_ticket(db, db_event.id, user.id, db_event.zones[0].id)
+    return db, user.id, ticket
+
+def test_get_my_tickets(setup_ticket):
+    db, user_id, ticket = setup_ticket
+    tickets = ticket_service.get_my_tickets(db, user_id)
+    assert len(tickets) == 1
+    assert tickets[0].id == ticket.id
+
+def test_get_dynamic_qr_token_success(setup_ticket):
+    db, user_id, ticket = setup_ticket
+    result = ticket_service.get_dynamic_qr_token(db, ticket.ticket_code, user_id)
+    assert "dynamic_token" in result
+    assert "expires_in" in result
+    assert ticket.ticket_code in result["qr_payload"]
+
+def test_get_dynamic_qr_token_not_found(db):
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.get_dynamic_qr_token(db, "invalid_code", 1)
+    assert exc.value.status_code == 404
+
+def test_get_dynamic_qr_token_already_used(setup_ticket):
+    db, user_id, ticket = setup_ticket
+    # Mark as used
+    ticket.is_used = True
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.get_dynamic_qr_token(db, ticket.ticket_code, user_id)
+    assert exc.value.status_code == 409
+
+def test_validate_dynamic_ticket_success(setup_ticket):
+    db, user_id, ticket = setup_ticket
+    # Generate token first
+    token_data = ticket_service.get_dynamic_qr_token(db, ticket.ticket_code, user_id)
+    token = token_data["dynamic_token"]
+    
+    # Validate
+    result = ticket_service.validate_dynamic_ticket(db, ticket.ticket_code, token)
+    assert result["status"] == "SUCCESS"
+    assert result["ticket"]["price"] == 10.0
+    
+    # Verify it's used
+    db.refresh(ticket)
+    assert ticket.is_used is True
+
+def test_validate_dynamic_ticket_invalid_token(setup_ticket):
+    db, user_id, ticket = setup_ticket
+    with pytest.raises(HTTPException) as exc:
+        ticket_service.validate_dynamic_ticket(db, ticket.ticket_code, "000000")
+    assert exc.value.status_code == 401
