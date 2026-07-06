@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -204,6 +205,7 @@ def create_payment_intent(
 
     return payment
 
+
 def get_payment_intent_for_user(
     db: Session,
     reference: str,
@@ -229,5 +231,169 @@ def get_payment_intent_for_user(
         payment.status = PaymentStatus.EXPIRED
         db.commit()
         db.refresh(payment)
+
+    return payment
+
+
+def get_payment_intent_for_operator(
+    db: Session,
+    reference: str
+) -> PaymentIntent:
+    payment = db.query(PaymentIntent).filter(
+        PaymentIntent.reference == reference
+    ).first()
+
+    if not payment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Orden de pago no encontrada."
+        )
+
+    return payment
+
+
+def expire_payment_if_needed(
+    db: Session,
+    payment: PaymentIntent,
+    now: datetime
+) -> PaymentIntent:
+    if (
+        payment.status in EXPIRABLE_PAYMENT_STATUSES
+        and payment.expires_at <= now
+    ):
+        payment.status = PaymentStatus.EXPIRED
+        db.commit()
+        db.refresh(payment)
+
+    return payment
+
+
+def ensure_demo_mode_enabled() -> None:
+    if not settings.payments_demo_mode:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="SafeTicket Pay Sandbox no está habilitado."
+        )
+
+
+def simulate_payment_detection(
+    db: Session,
+    reference: str
+) -> PaymentIntent:
+    ensure_demo_mode_enabled()
+
+    payment = get_payment_intent_for_operator(db, reference)
+    payment = expire_payment_if_needed(
+        db,
+        payment,
+        datetime.utcnow()
+    )
+
+    if payment.status == PaymentStatus.EXPIRED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La orden de pago expiró."
+        )
+
+    if payment.status in [
+        PaymentStatus.CANCELLED,
+        PaymentStatus.REJECTED
+    ]:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La orden de pago no puede ser procesada."
+        )
+
+    if payment.status in [
+        PaymentStatus.PAYMENT_DETECTED,
+        PaymentStatus.CONFIRMING,
+        PaymentStatus.CONFIRMED,
+        PaymentStatus.TICKET_ISSUED
+    ]:
+        return payment
+
+    payment.status = PaymentStatus.PAYMENT_DETECTED
+    payment.detected_at = datetime.utcnow()
+    payment.transaction_hash = (
+        f"DEMO-{payment.reference}-{secrets.token_hex(8).upper()}"
+    )
+
+    db.commit()
+    db.refresh(payment)
+
+    return payment
+
+
+def advance_payment_confirmation(
+    db: Session,
+    reference: str
+) -> PaymentIntent:
+    ensure_demo_mode_enabled()
+
+    payment = get_payment_intent_for_operator(db, reference)
+    payment = expire_payment_if_needed(
+        db,
+        payment,
+        datetime.utcnow()
+    )
+
+    if payment.status == PaymentStatus.TICKET_ISSUED:
+        return payment
+
+    if payment.status == PaymentStatus.EXPIRED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La orden de pago expiró."
+        )
+
+    if payment.status not in [
+        PaymentStatus.PAYMENT_DETECTED,
+        PaymentStatus.CONFIRMING,
+        PaymentStatus.CONFIRMED
+    ]:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Primero se debe detectar el pago antes de "
+                "registrar confirmaciones."
+            )
+        )
+
+    if payment.ticket_id:
+        payment.status = PaymentStatus.TICKET_ISSUED
+        db.commit()
+        db.refresh(payment)
+        return payment
+
+    payment.confirmations = min(
+        payment.confirmations + 1,
+        payment.confirmations_required
+    )
+
+    if payment.confirmations < payment.confirmations_required:
+        payment.status = PaymentStatus.CONFIRMING
+        db.commit()
+        db.refresh(payment)
+        return payment
+
+    payment.status = PaymentStatus.CONFIRMED
+    payment.confirmed_at = datetime.utcnow()
+
+    ticket = Ticket(
+        event_id=payment.event_id,
+        user_id=payment.user_id,
+        zone_id=payment.zone_id,
+        price_paid=float(payment.amount_pen),
+        qr_seed=secrets.token_hex(16)
+    )
+
+    db.add(ticket)
+    db.flush()
+
+    payment.ticket_id = ticket.id
+    payment.status = PaymentStatus.TICKET_ISSUED
+
+    db.commit()
+    db.refresh(payment)
 
     return payment
