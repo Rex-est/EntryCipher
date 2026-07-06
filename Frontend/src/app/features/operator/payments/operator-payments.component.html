@@ -1,0 +1,292 @@
+<div class="min-h-screen overflow-hidden bg-[#020617] text-slate-100">
+  <div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="absolute -left-32 top-10 h-[28rem] w-[28rem] rounded-full bg-cyan-500/15 blur-3xl"></div>
+    <div class="absolute -right-32 bottom-0 h-[32rem] w-[32rem] rounded-full bg-violet-600/15 blur-3xl"></div>
+  </div>
+
+  <nav class="relative z-10 border-b border-white/10 bg-slate-950/70 backdrop-blur-xl">
+    <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+      <div class="flex items-center gap-3">
+        <div class="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 font-black text-slate-950">
+          S
+        </div>
+
+        <div>
+          <p class="text-lg font-black tracking-tight">SafeTicket Pay Ops</p>
+          <p class="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-300">
+            Payment Control Center
+          </p>
+        </div>
+      </div>
+
+      <button
+        (click)="logout()"
+        class="rounded-xl border border-white/10 px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-300 transition hover:border-rose-300/50 hover:bg-rose-400/10 hover:text-rose-200">
+        Salir
+      </button>
+    </div>
+  </nav>
+
+  <main class="relative z-10 mx-auto max-w-7xl px-6 py-10">
+    <div class="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div>
+        <p class="mb-3 text-xs font-black uppercase tracking-[0.24em] text-cyan-300">
+          Operaciones Sandbox
+        </p>
+
+        <h1 class="text-4xl font-black tracking-tight text-white md:text-5xl">
+          Control de pagos en tiempo real
+        </h1>
+
+        <p class="mt-3 max-w-2xl text-slate-400">
+          Detecta pagos demo, registra confirmaciones y emite entradas solo al completar la validación.
+        </p>
+      </div>
+
+      <button
+        (click)="loadPayments()"
+        [disabled]="isLoading()"
+        class="rounded-2xl border border-cyan-300/20 bg-cyan-300/10 px-5 py-4 text-sm font-black text-cyan-100 transition hover:bg-cyan-300 hover:text-slate-950 disabled:opacity-40">
+        ACTUALIZAR ÓRDENES
+      </button>
+    </div>
+
+    <div class="mb-6 flex flex-wrap gap-3">
+      <button
+        (click)="setFilter('ALL')"
+        [class.bg-cyan-300]="activeFilter() === 'ALL'"
+        [class.text-slate-950]="activeFilter() === 'ALL'"
+        [class.bg-white/5]="activeFilter() !== 'ALL'"
+        class="rounded-full px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-200 transition">
+        Todas
+      </button>
+
+      <button
+        (click)="setFilter('PENDING')"
+        [class.bg-amber-300]="activeFilter() === 'PENDING'"
+        [class.text-slate-950]="activeFilter() === 'PENDING'"
+        [class.bg-white/5]="activeFilter() !== 'PENDING'"
+        class="rounded-full px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-200 transition">
+        Pendientes
+      </button>
+
+      <button
+        (click)="setFilter('CONFIRMING')"
+        [class.bg-violet-300]="activeFilter() === 'CONFIRMING'"
+        [class.text-slate-950]="activeFilter() === 'CONFIRMING'"
+        [class.bg-white/5]="activeFilter() !== 'CONFIRMING'"
+        class="rounded-full px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-200 transition">
+        Confirmando
+      </button>
+
+      <button
+        (click)="setFilter('TICKET_ISSUED')"
+        [class.bg-emerald-300]="activeFilter() === 'TICKET_ISSUED'"
+        [class.text-slate-950]="activeFilter() === 'TICKET_ISSUED'"
+        [class.bg-white/5]="activeFilter() !== 'TICKET_ISSUED'"
+        class="rounded-full px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-200 transition">
+        Entradas emitidas
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="mb-6 rounded-2xl border border-rose-400/20 bg-rose-400/10 p-4 text-sm font-bold text-rose-100">
+        {{ error() }}
+      </div>
+    }
+
+    @if (success()) {
+      <div class="mb-6 rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-4 text-sm font-bold text-emerald-100">
+        {{ success() }}
+      </div>
+    }
+
+    <div class="grid gap-7 lg:grid-cols-[1fr_1.15fr]">
+      <section class="overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900/70 backdrop-blur-2xl">
+        <div class="border-b border-white/10 p-6">
+          <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+            Órdenes de pago
+          </p>
+        </div>
+
+        @if (isLoading()) {
+          <div class="grid min-h-96 place-items-center">
+            <div class="text-center">
+              <div class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-cyan-300/20 border-t-cyan-300"></div>
+              <p class="text-sm font-bold text-slate-400">Cargando órdenes...</p>
+            </div>
+          </div>
+        } @else if (payments().length === 0) {
+          <div class="grid min-h-96 place-items-center p-8 text-center">
+            <div>
+              <p class="text-xl font-black text-slate-200">No hay órdenes en este filtro</p>
+              <p class="mt-2 text-sm text-slate-500">
+                Crea una orden desde el checkout del cliente para iniciar la demo.
+              </p>
+            </div>
+          </div>
+        } @else {
+          <div class="max-h-[36rem] overflow-y-auto p-3">
+            @for (payment of payments(); track payment.reference) {
+              <button
+                (click)="selectPayment(payment)"
+                [class.border-cyan-300/50]="selectedPayment()?.reference === payment.reference"
+                [class.bg-cyan-300/10]="selectedPayment()?.reference === payment.reference"
+                class="mb-3 w-full rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left transition hover:border-cyan-300/30 hover:bg-white/[0.06]">
+
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="font-mono text-xs font-black text-cyan-200">
+                      {{ payment.reference }}
+                    </p>
+                    <p class="mt-2 text-lg font-black text-white">
+                      {{ payment.amount_usdt | number:'1.2-6' }} USDT
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">
+                      S/ {{ payment.amount_pen | number:'1.2-2' }}
+                    </p>
+                  </div>
+
+                  <span class="rounded-full bg-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-300">
+                    {{ getStatusLabel(payment.status) }}
+                  </span>
+                </div>
+
+                <div class="mt-4 flex items-center justify-between text-xs">
+                  <span class="text-slate-500">
+                    Confirmaciones
+                  </span>
+
+                  <span class="font-mono font-black text-cyan-200">
+                    {{ payment.confirmations }}/{{ payment.confirmations_required }}
+                  </span>
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="rounded-[2rem] border border-cyan-300/15 bg-slate-900/80 p-7 shadow-2xl shadow-cyan-950/30 backdrop-blur-2xl">
+        @if (selectedPayment(); as payment) {
+          <div class="mb-7 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
+                Orden seleccionada
+              </p>
+
+              <h2 class="mt-2 font-mono text-xl font-black text-white">
+                {{ payment.reference }}
+              </h2>
+            </div>
+
+            <span class="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-cyan-100">
+              {{ getStatusLabel(payment.status) }}
+            </span>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+              <p class="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+                Monto Sandbox
+              </p>
+
+              <p class="mt-2 text-2xl font-black text-cyan-300">
+                {{ payment.amount_usdt | number:'1.2-6' }} USDT
+              </p>
+
+              <p class="mt-1 text-sm text-slate-400">
+                S/ {{ payment.amount_pen | number:'1.2-2' }}
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
+              <p class="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+                Confirmaciones
+              </p>
+
+              <p class="mt-2 text-2xl font-black text-white">
+                {{ payment.confirmations }}/{{ payment.confirmations_required }}
+              </p>
+
+              <p class="mt-1 text-sm text-slate-400">
+                {{ payment.network }}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 rounded-3xl border border-white/10 bg-slate-950/60 p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-200">
+                Progreso de validación
+              </span>
+
+              <span class="font-mono text-sm font-black text-cyan-300">
+                {{ payment.confirmations }}/{{ payment.confirmations_required }}
+              </span>
+            </div>
+
+            <div class="h-3 overflow-hidden rounded-full bg-slate-800">
+              <div
+                class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-500"
+                [style.width.%]="(payment.confirmations / payment.confirmations_required) * 100">
+              </div>
+            </div>
+
+            @if (payment.transaction_hash) {
+              <div class="mt-5 rounded-2xl border border-white/10 bg-white/5 p-4">
+                <p class="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+                  Hash Demo
+                </p>
+
+                <p class="mt-2 break-all font-mono text-xs text-cyan-100">
+                  {{ payment.transaction_hash }}
+                </p>
+              </div>
+            }
+          </div>
+
+          <div class="mt-7 grid gap-3 sm:grid-cols-2">
+            <button
+              (click)="detectPayment()"
+              [disabled]="!canDetect(payment) || isActionLoading()"
+              class="rounded-2xl bg-cyan-300 px-5 py-5 text-sm font-black text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-30">
+              DETECTAR PAGO DEMO
+            </button>
+
+            <button
+              (click)="advanceConfirmation()"
+              [disabled]="!canConfirm(payment) || isActionLoading()"
+              class="rounded-2xl bg-violet-400 px-5 py-5 text-sm font-black text-slate-950 transition hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-30">
+              REGISTRAR CONFIRMACIÓN
+            </button>
+          </div>
+
+          @if (payment.status === 'TICKET_ISSUED') {
+            <div class="mt-5 rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-5 text-center">
+              <p class="font-black text-emerald-100">
+                Entrada emitida correctamente
+              </p>
+
+              <p class="mt-1 text-xs text-emerald-100/70">
+                Ticket ID: {{ payment.ticket_id }}
+              </p>
+            </div>
+          }
+        } @else {
+          <div class="grid min-h-[30rem] place-items-center text-center">
+            <div>
+              <p class="text-xl font-black text-slate-200">
+                Selecciona una orden
+              </p>
+
+              <p class="mt-2 max-w-sm text-sm text-slate-500">
+                Elige una orden de la lista para controlar la detección y las confirmaciones Sandbox.
+              </p>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+  </main>
+</div>
