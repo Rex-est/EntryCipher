@@ -4,6 +4,7 @@ import { LoginComponent } from './core/auth/login/login.component';
 import { RegisterComponent } from './core/auth/register/register.component';
 import { DashboardComponent } from './features/admin/dashboard/dashboard.component';
 import { ScannerComponent } from './features/operator/scanner/scanner.component';
+import { OperatorPaymentsComponent } from './features/operator/payments/operator-payments.component';
 import { ClientDashboardComponent } from './features/client/dashboard/dashboard.component';
 import { EventDetailsComponent } from './features/client/event-details/event-details.component';
 import { MyTicketsComponent } from './features/client/my-tickets/my-tickets.component';
@@ -22,30 +23,42 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { role: 'ADMIN' }
   },
+
   {
     path: 'scanner',
     component: ScannerComponent,
     canActivate: [authGuard],
     data: { role: 'OPERATOR' }
   },
+
+  {
+    path: 'operator/payments',
+    component: OperatorPaymentsComponent,
+    canActivate: [authGuard],
+    data: { role: 'OPERATOR' }
+  },
+
   {
     path: 'dashboard',
     component: ClientDashboardComponent,
     canActivate: [authGuard],
     data: { role: 'USER' }
   },
+
   {
     path: 'event/:id',
     component: EventDetailsComponent,
     canActivate: [authGuard],
     data: { role: 'USER' }
   },
+
   {
     path: 'checkout/:reference',
     component: CryptoCheckoutComponent,
     canActivate: [authGuard],
     data: { role: 'USER' }
   },
+
   {
     path: 'my-tickets',
     component: MyTicketsComponent,
