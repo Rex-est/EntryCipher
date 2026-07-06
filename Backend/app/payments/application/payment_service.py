@@ -203,3 +203,31 @@ def create_payment_intent(
     db.refresh(payment)
 
     return payment
+
+def get_payment_intent_for_user(
+    db: Session,
+    reference: str,
+    user_id: int
+) -> PaymentIntent:
+    payment = db.query(PaymentIntent).filter(
+        PaymentIntent.reference == reference,
+        PaymentIntent.user_id == user_id
+    ).first()
+
+    if not payment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Orden de pago no encontrada."
+        )
+
+    now = datetime.utcnow()
+
+    if (
+        payment.status in EXPIRABLE_PAYMENT_STATUSES
+        and payment.expires_at <= now
+    ):
+        payment.status = PaymentStatus.EXPIRED
+        db.commit()
+        db.refresh(payment)
+
+    return payment

@@ -7,9 +7,11 @@ from app.core.config import Settings, settings
 from app.auth.domain.entities import User
 from app.events.domain.entities import Event, EventZone, PricingTier
 from app.tickets.domain.entities import Ticket
+from app.payments.domain.entities import PaymentIntent
+from app.payments.presentation.routes import router as payments_router
 from shared.database.connection import Base, engine
 from shared.security.rate_limit import limiter
-from app.payments.domain.entities import PaymentIntent
+
 
 def create_app(app_settings: Settings) -> FastAPI:
     app = FastAPI(
@@ -94,6 +96,12 @@ def create_app(app_settings: Settings) -> FastAPI:
         tickets_router,
         prefix="/api/v1/tickets",
         tags=["Tickets"]
+    )
+
+    app.include_router(
+        payments_router,
+        prefix="/api/v1/payments",
+        tags=["SafeTicket Pay"]
     )
 
     from app.admin.presentation.routes import router as admin_router
