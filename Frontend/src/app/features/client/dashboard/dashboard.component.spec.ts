@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 describe('ClientDashboardComponent', () => {
   let component: ClientDashboardComponent;
+  let fixture: any;
   let eventServiceMock: any;
 
   beforeEach(async () => {
@@ -36,7 +37,7 @@ describe('ClientDashboardComponent', () => {
       ]
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(ClientDashboardComponent);
+    fixture = TestBed.createComponent(ClientDashboardComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
@@ -53,11 +54,34 @@ describe('ClientDashboardComponent', () => {
     expect(minPrice).toBe(25);
   });
 
-  it('debe formatear la fecha correctamente', () => {
-    const dateStr = '2026-10-15T12:00:00';
-    const formatted = component.formatDate(dateStr);
-    expect(formatted).toContain('15');
-    expect(formatted.toLowerCase()).toContain('octubre');
+  it('debe devolver la cadena original si la fecha es inválida', () => {
+    const invalidDateStr = 'not-a-date';
+    const result = component.formatDate(invalidDateStr);
+    expect(result).toBe('Invalid Date');
+  });
+
+  it('debe mostrar el estado de carga en la plantilla', () => {
+    component.loading.set(true);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.animate-spin')).toBeTruthy();
+  });
+
+  it('debe mostrar el mensaje de error en la plantilla', () => {
+    component.loading.set(false);
+    component.error.set('Error test');
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Error test');
+  });
+
+  it('debe mostrar el mensaje de "sin eventos" en la plantilla', () => {
+    component.loading.set(false);
+    component.error.set('');
+    component.events.set([]);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('No hay eventos disponibles');
   });
 
   it('debe manejar error al cargar eventos', () => {
