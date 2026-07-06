@@ -161,3 +161,45 @@ def test_pending_payment_counts_against_user_purchase_limit(db):
 
     assert exc.value.status_code == 400
     assert "límite máximo" in exc.value.detail
+
+def test_create_payment_intent_user_not_found(db):
+    with pytest.raises(HTTPException) as exc:
+        payment_service.create_payment_intent(db, 1, 999, 1)
+    assert exc.value.status_code == 404
+
+def test_create_payment_intent_event_not_found(db):
+    from app.auth.domain.entities import AuthorizedPerson
+    db.add(AuthorizedPerson(dni="111", full_name="User"))
+    db.commit()
+    user = create_payment_user(db, "user@test.com", "111")
+    with pytest.raises(HTTPException) as exc:
+        payment_service.create_payment_intent(db, 999, user.id, 1)
+    assert exc.value.status_code == 404
+
+def test_create_payment_intent_zone_not_found(db):
+    from app.auth.domain.entities import AuthorizedPerson
+    db.add(AuthorizedPerson(dni="111", full_name="User"))
+    db.commit()
+    user = create_payment_user(db, "user@test.com", "111")
+    event = create_payment_event(db)
+    with pytest.raises(HTTPException) as exc:
+        payment_service.create_payment_intent(db, event.id, user.id, 999)
+    assert exc.value.status_code == 404
+
+def test_get_payment_intent_not_found(db):
+    from app.auth.domain.entities import AuthorizedPerson
+    db.add(AuthorizedPerson(dni="111", full_name="User"))
+    db.commit()
+    user = create_payment_user(db, "user@test.com", "111")
+    with pytest.raises(HTTPException) as exc:
+        payment_service.get_payment_intent_for_user(db, "NONEXISTENT", user.id)
+    assert exc.value.status_code == 404
+
+def test_simulate_payment_detection_demo_disabled(db):
+    from app.core.config import settings
+    original_demo = settings.payments_demo_mode
+    settings.payments_demo_mode = False
+    with pytest.raises(HTTPException) as exc:
+        payment_service.simulate_payment_detection(db, "REF123")
+    assert exc.value.status_code == 503
+    settings.payments_demo_mode = original_demo
