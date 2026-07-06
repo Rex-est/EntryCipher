@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EventService, EventResponse, EventZone } from '../../admin/services/event.service';
 import { TicketService } from '../../../core/services/ticket.service';
+import { CHECKOUT_DEMO_CARD, CHECKOUT_SECURITY_MESSAGE } from './checkout.constants';
 
 @Component({
   selector: 'app-checkout',
@@ -30,6 +31,8 @@ export class CheckoutComponent implements OnInit {
   loading = signal(false);
   errorMessage = signal('');
   successMessage = signal('');
+  demoCard = CHECKOUT_DEMO_CARD;
+  securityMessage = CHECKOUT_SECURITY_MESSAGE;
 
   ngOnInit() {
     const eventId = Number(this.route.snapshot.paramMap.get('eventId'));
@@ -147,3 +150,4 @@ export class CheckoutComponent implements OnInit {
     }, 1200);
   }
 }
+
