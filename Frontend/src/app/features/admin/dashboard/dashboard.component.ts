@@ -3,8 +3,18 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { EventService, EventResponse, EventCreate, EventZone, PricingTier } from '../services/event.service';
-import { AdminService, DashboardAnalytics, Buyer } from '../services/admin.service';
+import {
+  EventService,
+  EventResponse,
+  EventCreate,
+  EventZone,
+  PricingTier
+} from '../services/event.service';
+import {
+  AdminService,
+  DashboardAnalytics,
+  Buyer
+} from '../services/admin.service';
 import { GlassCardComponent } from '../../../shared/components/glass-card/glass-card.component';
 
 @Component({
@@ -19,18 +29,15 @@ export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
 
-  // Data
   events: EventResponse[] = [];
   analytics: DashboardAnalytics | null = null;
   buyers: Buyer[] = [];
-  
-  // UI State
+
   activeTab: 'dashboard' | 'events' | 'users' = 'dashboard';
   showCreatorModal = false;
   showMobileMenu = false;
   currentStep = 1;
 
-  // Formulario Avanzado para nuevo evento
   newEvent: EventCreate = {
     name: '',
     description: '',
@@ -51,15 +58,21 @@ export class DashboardComponent implements OnInit {
   }
 
   loadEvents() {
-    this.eventService.getEvents().subscribe(data => this.events = data);
+    this.eventService.getEvents().subscribe(
+      data => this.events = data
+    );
   }
 
   loadAnalytics() {
-    this.adminService.getAnalytics().subscribe(data => this.analytics = data);
+    this.adminService.getAnalytics().subscribe(
+      data => this.analytics = data
+    );
   }
 
   loadBuyers() {
-    this.adminService.getBuyers().subscribe(data => this.buyers = data);
+    this.adminService.getBuyers().subscribe(
+      data => this.buyers = data
+    );
   }
 
   toggleUserStatus(buyer: Buyer) {
@@ -71,22 +84,36 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  // --- Creator Logic ---
   openCreator() {
     this.showCreatorModal = true;
     this.currentStep = 1;
+
     this.newEvent = {
-      name: '', description: '', category: 'Concierto', location: '', date: '', zones: []
+      name: '',
+      description: '',
+      category: 'Concierto',
+      location: '',
+      date: '',
+      zones: []
     };
   }
 
-  nextStep() { this.currentStep++; }
-  prevStep() { this.currentStep--; }
+  nextStep() {
+    this.currentStep++;
+  }
+
+  prevStep() {
+    this.currentStep--;
+  }
 
   addZone() {
     const newZone: EventZone = {
-      name: '', total_capacity: 0, is_numbered: false, tiers: []
+      name: '',
+      total_capacity: 0,
+      is_numbered: false,
+      tiers: []
     };
+
     this.newEvent.zones?.push(newZone);
   }
 
@@ -96,8 +123,12 @@ export class DashboardComponent implements OnInit {
 
   addTier(zone: EventZone) {
     const newTier: PricingTier = {
-      name: '', price: 0, stock_limit: 0, is_active: true
+      name: '',
+      price: 0,
+      stock_limit: 0,
+      is_active: true
     };
+
     zone.tiers.push(newTier);
   }
 
@@ -110,6 +141,11 @@ export class DashboardComponent implements OnInit {
       },
       error: (err) => console.error('Error:', err)
     });
+  }
+
+  openPaymentControl() {
+    this.showMobileMenu = false;
+    this.router.navigate(['/operator/payments']);
   }
 
   logout() {
