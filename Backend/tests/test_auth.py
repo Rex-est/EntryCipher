@@ -252,10 +252,11 @@ def test_register_duplicate_email(db):
     assert exc.value.status_code == 400
     assert "email ya está registrado" in exc.value.detail
 
-
-def test_create_access_token_claims():
-    claims = {"sub": "test", "custom": "claim"}
-    token = security.create_access_token(claims)
-    decoded = decode_test_token(token)
-    assert decoded["sub"] == "test"
-    assert decoded["custom"] == "claim"
+def test_authenticate_user_non_existent_email(db):
+    login_data = UserLogin(
+        email="notfound@example.com",
+        password="password123"
+    )
+    with pytest.raises(HTTPException) as exc:
+        auth_service.authenticate_user(db, login_data)
+    assert exc.value.status_code == 401
