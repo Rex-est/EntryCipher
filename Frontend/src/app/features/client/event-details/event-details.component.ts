@@ -18,6 +18,7 @@ import {
   EventService
 } from '../../admin/services/event.service';
 import { PaymentService } from '../../../core/services/payment.service';
+import { EventService, EventResponse } from '../../admin/services/event.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { GlassCardComponent } from '../../../shared/components/glass-card/glass-card.component';
 
@@ -104,5 +105,17 @@ export class EventDetailsComponent implements OnInit {
         this.isCreatingPayment.set(false);
       }
     });
+ buyTicket() {
+  const currentEvent = this.event();
+  const currentZone = this.selectedZone();
+
+  this.purchaseError.set('');
+
+  if (!currentEvent || !currentZone?.id) {
+    this.purchaseError.set('Selecciona una zona antes de continuar con la compra.');
+    return;
   }
+
+  this.router.navigate(['/checkout', currentEvent.id, currentZone.id]);
+}
 }
