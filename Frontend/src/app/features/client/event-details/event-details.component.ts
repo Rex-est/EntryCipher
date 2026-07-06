@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { EventService, EventResponse } from '../../admin/services/event.service';
-import { TicketService } from '../../../core/services/ticket.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { GlassCardComponent } from '../../../shared/components/glass-card/glass-card.component';
 
@@ -18,7 +17,6 @@ export class EventDetailsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private eventService = inject(EventService);
-  private ticketService = inject(TicketService);
   private authService = inject(AuthService);
 
   event = signal<EventResponse | null>(null);
@@ -46,23 +44,17 @@ export class EventDetailsComponent implements OnInit {
     return Math.min(...zone.tiers.map((t: any) => t.price));
   }
 
-  buyTicket() {
-    const currentEvent = this.event();
-    const currentZone = this.selectedZone();
-    if (!currentEvent || !currentZone) return;
+ buyTicket() {
+  const currentEvent = this.event();
+  const currentZone = this.selectedZone();
 
-    this.purchaseError.set('');
-    this.ticketService.buyTicket({
-      event_id: currentEvent.id,
-      zone_id: currentZone.id
-    }).subscribe({
-      next: () => {
-        this.purchaseSuccess.set(true);
-        setTimeout(() => this.router.navigate(['/my-tickets']), 2000);
-      },
-      error: (err) => {
-        this.purchaseError.set(err.error?.detail || 'Error en la compra');
-      }
-    });
+  this.purchaseError.set('');
+
+  if (!currentEvent || !currentZone?.id) {
+    this.purchaseError.set('Selecciona una zona antes de continuar con la compra.');
+    return;
   }
+
+  this.router.navigate(['/checkout', currentEvent.id, currentZone.id]);
+}
 }
