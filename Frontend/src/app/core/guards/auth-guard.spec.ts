@@ -51,4 +51,15 @@ describe('authGuard', () => {
     expect(result).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
+
+  it('debe permitir acceso si hay token y no hay restricción de rol', () => {
+    sessionStorage.setItem('token', 'fake-token');
+    
+    const route = { data: {} } as any;
+    const state = {} as RouterStateSnapshot;
+    
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+    
+    expect(result).toBe(true);
+  });
 });
