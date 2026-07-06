@@ -1,62 +1,80 @@
-import pytest
 import time
-from app.auth.application import auth_service
-from app.auth.schemas.request import UserCreate, UserLogin
-from app.auth.domain.entities import User
-from app.auth.infrastructure import security
+
+import pytest
 from fastapi import HTTPException
 from jose import jwt
+
+from app.auth.application import auth_service
+from app.auth.domain.entities import User
+from app.auth.infrastructure import security
+from app.auth.schemas.request import UserCreate, UserLogin
 from shared.security.dependencies import get_current_user
 
+
+def decode_test_token(token: str):
+    return jwt.decode(
+        token,
+        security.SECRET_KEY,
+        algorithms=[security.ALGORITHM],
+        audience=security.JWT_AUDIENCE,
+        issuer=security.JWT_ISSUER,
+        options={
+            "require_aud": True,
+            "require_iss": True
+        }
+    )
+
+
 def test_anti_multisession_logic(db):
-    # 1. Registrar un usuario
-    user_data = UserCreate(email="test@example.com", password="password123", dni="12345678X")
+    user_data = UserCreate(
+        email="test@example.com",
+        password="password123",
+        dni="12345678X"
+    )
     auth_service.register_user(db, user_data)
 
-    # 2. Primer login (Sesión 1)
-    login_data = UserLogin(email="test@example.com", password="password123")
+    login_data = UserLogin(
+        email="test@example.com",
+        password="password123"
+    )
+
     res1 = auth_service.authenticate_user(db, login_data)
     token1 = res1["access_token"]
-    
-    # Obtener el JTI de la sesión 1
-    decoded1 = jwt.decode(token1, security.SECRET_KEY, algorithms=[security.ALGORITHM])
+
+    decoded1 = decode_test_token(token1)
     jti1 = decoded1.get("jti")
-    
-    # Verificar que el JTI se guardó en la DB
+
     user = db.query(User).filter(User.email == "test@example.com").first()
     assert user.last_jti == jti1
 
-    # 3. Segundo login (Sesión 2 - Invalida la anterior)
     res2 = auth_service.authenticate_user(db, login_data)
     token2 = res2["access_token"]
-    
-    # Obtener el JTI de la sesión 2
-    decoded2 = jwt.decode(token2, security.SECRET_KEY, algorithms=[security.ALGORITHM])
+
+    decoded2 = decode_test_token(token2)
     jti2 = decoded2.get("jti")
-    
-    assert jti1 != jti2 # Deben ser diferentes
-    
-    # Verificar que el JTI en DB ahora es el de la sesión 2
+
+    assert jti1 != jti2
+
     db.refresh(user)
     assert user.last_jti == jti2
     assert user.last_jti != jti1
 
+
 def test_invalid_credentials(db):
-    # Intentar loguear usuario inexistente
-    login_data = UserLogin(email="no@existe.com", password="password")
+    login_data = UserLogin(
+        email="no@existe.com",
+        password="password"
+    )
+
     with pytest.raises(HTTPException) as exc:
         auth_service.authenticate_user(db, login_data)
+
     assert exc.value.status_code == 401
 
 
 def test_access_token_uses_fifteen_minute_expiration():
     token = security.create_access_token({"sub": "expiration-test"})
-
-    decoded = jwt.decode(
-        token,
-        security.SECRET_KEY,
-        algorithms=[security.ALGORITHM]
-    )
+    decoded = decode_test_token(token)
 
     remaining_seconds = decoded["exp"] - time.time()
 
@@ -64,6 +82,12 @@ def test_access_token_uses_fifteen_minute_expiration():
     assert remaining_seconds <= 15 * 60
     assert remaining_seconds > 14 * 60
 
+def test_access_token_contains_expected_issuer_and_audience():
+    token = security.create_access_token({"sub": "claims-test"})
+    decoded = decode_test_token(token)
+
+    assert decoded["iss"] == security.JWT_ISSUER
+    assert decoded["aud"] == security.JWT_AUDIENCE
 
 def test_suspended_user_cannot_login(db):
     user_data = UserCreate(
@@ -151,3 +175,88 @@ def test_previous_session_token_is_rejected(db):
     )
 
     assert current_user.email == "session-replaced@test.com"
+
+def test_token_with_invalid_issuer_is_rejected(db):
+    user_data = UserCreate(
+        email="invalid-issuer@test.com",
+        password="password123",
+        dni="12345678X"
+    )
+    auth_service.register_user(db, user_data)
+
+    login_data = UserLogin(
+        email="invalid-issuer@test.com",
+        password="password123"
+    )
+    login_response = auth_service.authenticate_user(db, login_data)
+
+    claims = decode_test_token(login_response["access_token"])
+    claims["iss"] = "untrusted-api"
+
+    invalid_token = jwt.encode(
+        claims,
+        security.SECRET_KEY,
+        algorithm=security.ALGORITHM
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(token=invalid_token, db=db)
+
+    assert exc.value.status_code == 401
+
+def test_token_with_invalid_audience_is_rejected(db):
+    user_data = UserCreate(
+        email="invalid-audience@test.com",
+        password="password123",
+        dni="12345678X"
+    )
+    auth_service.register_user(db, user_data)
+
+    login_data = UserLogin(
+        email="invalid-audience@test.com",
+        password="password123"
+    )
+    login_response = auth_service.authenticate_user(db, login_data)
+
+    claims = decode_test_token(login_response["access_token"])
+    claims["aud"] = "untrusted-frontend"
+
+    invalid_token = jwt.encode(
+        claims,
+        security.SECRET_KEY,
+        algorithm=security.ALGORITHM
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(token=invalid_token, db=db)
+
+    assert exc.value.status_code == 401
+
+@pytest.mark.parametrize("missing_claim", ["iss", "aud"])
+def test_token_missing_required_claim_is_rejected(db, missing_claim):
+    user_data = UserCreate(
+        email=f"missing-{missing_claim}@test.com",
+        password="password123",
+        dni="12345678X"
+    )
+    auth_service.register_user(db, user_data)
+
+    login_data = UserLogin(
+        email=f"missing-{missing_claim}@test.com",
+        password="password123"
+    )
+    login_response = auth_service.authenticate_user(db, login_data)
+
+    claims = decode_test_token(login_response["access_token"])
+    claims.pop(missing_claim)
+
+    invalid_token = jwt.encode(
+        claims,
+        security.SECRET_KEY,
+        algorithm=security.ALGORITHM
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(token=invalid_token, db=db)
+
+    assert exc.value.status_code == 401
