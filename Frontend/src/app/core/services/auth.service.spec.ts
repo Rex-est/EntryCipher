@@ -37,7 +37,7 @@ describe('AuthService', () => {
     req.flush(mockRes);
   });
 
-  it('debe cerrar sesión y limpiar el storage', () => {
+  it('debe cerrar sesión y limpiar el storage y actualizar estado', () => {
     sessionStorage.setItem('token', 'old-token');
     sessionStorage.setItem('user_role', 'ADMIN');
     
@@ -45,6 +45,7 @@ describe('AuthService', () => {
     
     expect(sessionStorage.getItem('token')).toBeNull();
     expect(sessionStorage.getItem('user_role')).toBeNull();
+    expect(service.isLoggedIn()).toBe(false);
   });
 
   it('debe obtener el token correctamente', () => {
