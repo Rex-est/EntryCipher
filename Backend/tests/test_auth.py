@@ -232,7 +232,6 @@ def test_token_with_invalid_audience_is_rejected(db):
 
     assert exc.value.status_code == 401
 
-@pytest.mark.parametrize("missing_claim", ["iss", "aud"])
 def test_create_access_token_claims():
     claims = {"sub": "test", "custom": "claim"}
     token = security.create_access_token(claims)
