@@ -45,4 +45,28 @@ describe('EventService', () => {
     expect(req.request.method).toBe('POST');
     req.flush(mockRes);
   });
+
+  it('debe manejar error en getEvents', () => {
+    service.getEvents().subscribe({
+      error: (err) => {
+        expect(err.status).toBe(500);
+      }
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/events/`);
+    req.flush('Error', { status: 500, statusText: 'Server Error' });
+  });
+
+  it('debe manejar error en createEvent', () => {
+    const newEvent = { name: 'Nuevo', location: 'Lugar', date: '2026-01-01' } as any;
+    
+    service.createEvent(newEvent).subscribe({
+      error: (err) => {
+        expect(err.status).toBe(400);
+      }
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/events/`);
+    req.flush('Error', { status: 400, statusText: 'Bad Request' });
+  });
 });

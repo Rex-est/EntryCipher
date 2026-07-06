@@ -195,6 +195,9 @@ def test_get_payment_intent_not_found(db):
         payment_service.get_payment_intent_for_user(db, "NONEXISTENT", user.id)
     assert exc.value.status_code == 404
 
+def test_create_event_check(db):
+    event = create_payment_event(db)
+
 def test_simulate_payment_detection_demo_disabled(db):
     from app.core.config import settings
     original_demo = settings.payments_demo_mode
@@ -202,4 +205,11 @@ def test_simulate_payment_detection_demo_disabled(db):
     with pytest.raises(HTTPException) as exc:
         payment_service.simulate_payment_detection(db, "REF123")
     assert exc.value.status_code == 503
-    settings.payments_demo_mode = original_demo
+
+def test_expire_stale_payment_intents_empty(db):
+    payment_service.expire_stale_payment_intents(db, datetime.utcnow())
+
+def test_get_payment_intent_for_operator_not_found(db):
+    with pytest.raises(HTTPException) as exc:
+        payment_service.get_payment_intent_for_operator(db, "NONEXISTENT")
+    assert exc.value.status_code == 404

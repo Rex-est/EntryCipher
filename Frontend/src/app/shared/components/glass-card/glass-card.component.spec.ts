@@ -83,4 +83,10 @@ describe('GlassCardComponent', () => {
     
     expect(updateStylesSpy).toHaveBeenCalled();
   });
+
+  it('debe tener radio predeterminado', () => {
+    const fixture = TestBed.createComponent(GlassCardComponent);
+    const component = fixture.componentInstance;
+    expect(component.radius).toBe(40);
+  });
 });
