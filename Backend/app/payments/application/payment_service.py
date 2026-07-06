@@ -397,3 +397,21 @@ def advance_payment_confirmation(
     db.refresh(payment)
 
     return payment
+
+def list_payment_intents_for_operator(
+    db: Session,
+    payment_status: PaymentStatus | None = None
+) -> list[PaymentIntent]:
+    expire_stale_payment_intents(db, datetime.utcnow())
+    db.commit()
+
+    query = db.query(PaymentIntent)
+
+    if payment_status is not None:
+        query = query.filter(
+            PaymentIntent.status == payment_status
+        )
+
+    return query.order_by(
+        PaymentIntent.created_at.desc()
+    ).limit(50).all()
