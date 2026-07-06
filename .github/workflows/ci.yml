@@ -2,9 +2,9 @@ name: SafeTicket Monorepo CI/CD
 
 on:
   push:
-    branches: [ main ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main ]
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -20,38 +20,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Descargar el código
       - name: Checkout código
         uses: actions/checkout@v4
 
-      # 2. Configurar Python
       - name: Configurar Python 3.11
         uses: actions/setup-python@v4
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
-      # 3. Instalar dependencias del proyecto
       - name: Instalar dependencias
         run: |
           cd Backend
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # 4. Ejecutar pruebas con umbral de cobertura (mínimo 80%)
       - name: Ejecutar tests
         run: |
           cd Backend
           python -m pip install pytest pytest-cov pytest-custom-exit-code
           python -m pytest --cov=app --cov-report=xml --cov-fail-under=80 . -v --suppress-no-test-exit-code
 
-      # 5. Análisis de Seguridad Estático (SAST) con Bandit
       - name: 🔒 Análisis de seguridad (Bandit)
         run: |
           python -m pip install bandit
           cd Backend
           python -m bandit -r . -ll -ii --exclude ./tests
 
-      # 6. Subir reporte de cobertura a Codecov
       - name: Upload Backend coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
@@ -62,6 +56,7 @@ jobs:
   ci-frontend:
     name: Build + Tests (Frontend)
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout código
         uses: actions/checkout@v4
@@ -69,9 +64,18 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: "22"
+          cache: npm
           cache-dependency-path: Frontend/package-lock.json
+
+      - name: Configurar npm del proyecto
+        run: npm install --global npm@11.12.1
+
+      - name: Verificar entorno de build
+        run: |
+          node --version
+          npm --version
+          node -p "process.platform + ' ' + process.arch"
 
       - name: Instalar dependencias
         run: |
@@ -98,12 +102,12 @@ jobs:
   # ==========================================
   # FASE 2: CONTINUOUS DEPLOYMENT (CD)
   # ==========================================
-  
+
   deploy-dev:
     name: Deploy a Desarrollo 🚀
     needs: [ci-backend, ci-frontend]
     runs-on: ubuntu-latest
-    if: (github.ref == 'refs/heads/main' || github.base_ref == 'main')
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
 
     steps:
       - name: 🚀 Disparar Deploys a Dev en Render
@@ -123,13 +127,16 @@ jobs:
           for i in 1 2 3 4 5; do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
               https://miapp-dev.onrender.com/health)
+
             if [[ $STATUS -eq 200 ]]; then
               echo "✅ El entorno de Desarrollo responde correctamente (HTTP $STATUS)"
               exit 0
             fi
+
             echo "Intento $i fallido (HTTP $STATUS), reintentando en 15 segundos..."
             sleep 15
           done
+
           echo "❌ Error: El ambiente Dev no respondió."
           exit 1
 
@@ -137,6 +144,7 @@ jobs:
     name: 🎯 DAST — OWASP ZAP (Security Scan)
     needs: [smoke-test]
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout código
         uses: actions/checkout@v4
@@ -144,16 +152,14 @@ jobs:
       - name: 🔍 ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.14.0
         with:
-          # APUNTAR A LA URL DE TU ENTORNO DEV
-          target: 'https://entrycipher-front-dev.onrender.com'
-          rules_file_name: 'zap-rules.tsv'
-          fail_action: false    # No detiene el pipeline por advertencias
-          artifact_name: 'zap-report'
+          target: "https://entrycipher-front-dev.onrender.com"
+          rules_file_name: zap-rules.tsv
+          fail_action: false
+          artifact_name: zap-report
 
   deploy-prod:
-
     name: Deploy a Producción 👑
-    needs: [dast-security] 
+    needs: [dast-security]
     runs-on: ubuntu-latest
 
     steps:
