@@ -8,6 +8,7 @@ import { EventDetailsComponent } from './features/client/event-details/event-det
 import { MyTicketsComponent } from './features/client/my-tickets/my-tickets.component';
 import { LandingPageComponent } from './features/landing/landing-page.component';
 import { authGuard } from './core/guards/auth-guard';
+import { CheckoutComponent } from './features/client/checkout/checkout.component';
 
 export const routes: Routes = [
   { path: '', component: LandingPageComponent },
@@ -42,6 +43,12 @@ export const routes: Routes = [
     component: EventDetailsComponent, 
     canActivate: [authGuard], 
     data: { role: 'USER' } 
+  },
+    {
+    path: 'checkout/:eventId/:zoneId',
+    component: CheckoutComponent,
+    canActivate: [authGuard],
+    data: { role: 'USER' }
   },
   { 
     path: 'my-tickets', 
