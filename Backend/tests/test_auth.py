@@ -260,3 +260,25 @@ def test_token_missing_required_claim_is_rejected(db, missing_claim):
         get_current_user(token=invalid_token, db=db)
 
     assert exc.value.status_code == 401
+
+def test_register_duplicate_email(db):
+    user_data = UserCreate(
+        email="dup@example.com",
+        password="password123",
+        dni="12345678X"
+    )
+    auth_service.register_user(db, user_data)
+    with pytest.raises(HTTPException) as exc:
+        auth_service.register_user(db, user_data)
+    assert exc.value.status_code == 400
+    assert "email ya está registrado" in exc.value.detail
+
+def test_register_unauthorized_dni(db):
+    user_data = UserCreate(
+        email="unauth@example.com",
+        password="password123",
+        dni="00000000" # DNI not in authorized_list
+    )
+    with pytest.raises(HTTPException) as exc:
+        auth_service.register_user(db, user_data)
+    assert exc.value.status_code == 403
