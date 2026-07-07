@@ -93,22 +93,24 @@ jobs:
       - name: Run unit tests and coverage
         run: |
           cd Frontend
-          npx ng test --coverage --watch=false
+          # Cambiamos ng test por vitest
+          npx vitest run --coverage
 
       - name: List coverage files
         run: |
           cd Frontend
+          # Verificamos que realmente se generó
           find . -name "clover.xml"
 
-      - name: Upload frontend coverage to Codecov
+      - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          # Especificamos ambas rutas explícitamente para evitar ambigüedades
-          files: Frontend/coverage/**/clover.xml,Backend/coverage.xml
-          # Usamos nombres de flags que Codecov pueda reconocer como parte del mismo proyecto
+          # Usamos un patrón más robusto y aseguramos que incluya el backend
+          files: |
+            Frontend/coverage/clover.xml
+            Backend/coverage.xml
           flags: frontend,backend
-          # Un nombre descriptivo ayuda a la consolidación en la UI
           name: entrycipher-report
           fail_ci_if_error: true
 
