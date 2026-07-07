@@ -86,3 +86,24 @@ def test_production_accepts_https_cors_origin_and_normalizes_slash():
     assert settings.cors_origins == [
         "https://entrycipher-front-dev.onrender.com"
     ]
+
+def test_settings_rejects_non_positive_access_token_expiration():
+    with pytest.raises(
+        ValidationError,
+        match="ACCESS_TOKEN_EXPIRE_MINUTES debe estar entre 1 y 60"
+    ):
+        _build_settings(access_token_expire_minutes=0)
+
+
+def test_settings_rejects_excessive_access_token_expiration():
+    with pytest.raises(
+        ValidationError,
+        match="ACCESS_TOKEN_EXPIRE_MINUTES debe estar entre 1 y 60"
+    ):
+        _build_settings(access_token_expire_minutes=61)
+
+
+def test_settings_accepts_secure_access_token_expiration():
+    settings = _build_settings(access_token_expire_minutes=15)
+
+    assert settings.access_token_expire_minutes == 15

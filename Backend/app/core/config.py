@@ -42,6 +42,19 @@ class Settings(BaseSettings):
 
         return value
 
+    @field_validator("access_token_expire_minutes")
+    @classmethod
+    def validate_access_token_expire_minutes(
+        cls,
+        value: int
+    ) -> int:
+        if not 1 <= value <= 60:
+            raise ValueError(
+                "ACCESS_TOKEN_EXPIRE_MINUTES debe estar entre 1 y 60."
+            )
+
+        return value
+
     @field_validator("jwt_issuer", "jwt_audience")
     @classmethod
     def validate_jwt_claim_identifier(cls, value: str) -> str:
