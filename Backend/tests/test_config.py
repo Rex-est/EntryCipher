@@ -56,7 +56,7 @@ def test_settings_rejects_cors_wildcard():
 def test_production_rejects_localhost_cors_origin():
     with pytest.raises(
         ValidationError,
-        match="Produccion no puede usar origenes localhost"
+        match="localhost"
     ):
         _build_settings(
             app_environment="production",
@@ -67,7 +67,7 @@ def test_production_rejects_localhost_cors_origin():
 def test_production_rejects_insecure_http_cors_origin():
     with pytest.raises(
         ValidationError,
-        match="Produccion debe usar unicamente origenes HTTPS"
+        match="HTTPS"
     ):
         _build_settings(
             app_environment="production",
@@ -114,4 +114,16 @@ def test_cors_rejects_unsupported_origin_scheme():
     with pytest.raises(ValidationError):
         _build_settings(
             cors_allowed_origins="ftp://example.com"
+        )
+def test_cors_rejects_origin_without_host():
+    with pytest.raises(ValidationError):
+        _build_settings(
+            cors_allowed_origins="https://"
+        )
+
+
+def test_cors_rejects_origin_with_path():
+    with pytest.raises(ValidationError):
+        _build_settings(
+            cors_allowed_origins="https://example.com/app"
         )

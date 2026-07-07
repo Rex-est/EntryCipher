@@ -1,5 +1,6 @@
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlparse
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -112,6 +113,26 @@ class Settings(BaseSettings):
 
         return value
 
+    @staticmethod
+    def _is_valid_cors_origin(origin: str) -> bool:
+        parsed = urlparse(origin)
+
+        try:
+            _ = parsed.port
+        except ValueError:
+            return False
+
+        return (
+            parsed.scheme in {"http", "https"}
+            and parsed.hostname is not None
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.path
+            and not parsed.params
+            and not parsed.query
+            and not parsed.fragment
+        )
+
     @field_validator("cors_allowed_origins")
     @classmethod
     def validate_cors_allowed_origins(cls, value: str) -> str:
@@ -132,11 +153,12 @@ class Settings(BaseSettings):
             )
 
         if any(
-            not origin.startswith(("http://", "https://"))
+            not cls._is_valid_cors_origin(origin)
             for origin in origins
         ):
             raise ValueError(
-                "Cada origen CORS debe iniciar con http:// o https://."
+                "Cada origen CORS debe ser una URL http/https válida "
+                "sin ruta, parámetros ni fragmentos."
             )
 
         return ",".join(origins)
@@ -159,7 +181,7 @@ class Settings(BaseSettings):
             for origin in self.cors_origins
         ):
             raise ValueError(
-                "Produccion no puede usar origenes localhost en CORS."
+                "Producción no puede usar origenes localhost en CORS."
             )
 
         if any(
@@ -167,7 +189,7 @@ class Settings(BaseSettings):
             for origin in self.cors_origins
         ):
             raise ValueError(
-                "Produccion debe usar unicamente origenes HTTPS en CORS."
+                "Producción debe usar únicamente origenes HTTPS en CORS."
             )
 
         return self
