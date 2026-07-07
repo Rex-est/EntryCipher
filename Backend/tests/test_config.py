@@ -134,3 +134,15 @@ def test_cors_rejects_origin_with_credentials():
                 "https://user:password@example.com"
             )
         )
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://example.com?next=/callback",
+        "https://example.com#fragment"
+    ]
+)
+def test_cors_rejects_origins_with_query_or_fragment(origin):
+    with pytest.raises(ValidationError):
+        _build_settings(
+            cors_allowed_origins=origin
+        )
