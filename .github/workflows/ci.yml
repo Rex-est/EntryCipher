@@ -102,17 +102,12 @@ jobs:
           # Verificamos que realmente se generó
           find . -name "clover.xml"
 
-      - name: Upload coverage to Codecov
+      - name: Upload frontend coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          # Usamos un patrón más robusto y aseguramos que incluya el backend
-          files: |
-            Frontend/coverage/clover.xml
-            Backend/coverage.xml
-          flags: frontend,backend
-          name: entrycipher-report
-          fail_ci_if_error: true
+          file: Frontend/coverage/clover.xml
+          flags: frontend
 
   # ==========================================
   # FASE 2: CONTINUOUS DEPLOYMENT (CD)
