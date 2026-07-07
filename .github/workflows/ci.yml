@@ -95,12 +95,19 @@ jobs:
           cd Frontend
           npx ng test --coverage --watch=false
 
+      - name: List coverage files
+        run: |
+          cd Frontend
+          find . -name "clover.xml"
+
       - name: Upload frontend coverage to Codecov
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          file: Frontend/coverage/clover.xml
+          # USAR ESTO en lugar de la ruta fija:
+          files: Frontend/coverage/**/clover.xml
           flags: frontend
+          fail_ci_if_error: true
 
   # ==========================================
   # FASE 2: CONTINUOUS DEPLOYMENT (CD)
