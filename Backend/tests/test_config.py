@@ -127,3 +127,10 @@ def test_cors_rejects_origin_with_path():
         _build_settings(
             cors_allowed_origins="https://example.com/app"
         )
+def test_cors_rejects_origin_with_credentials():
+    with pytest.raises(ValidationError):
+        _build_settings(
+            cors_allowed_origins=(
+                "https://user:password@example.com"
+            )
+        )
