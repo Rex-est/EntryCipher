@@ -110,3 +110,8 @@ def test_settings_accepts_secure_access_token_expiration():
 def test_invalid_app_environment_is_rejected():
     with pytest.raises(ValidationError):
         _build_settings(app_environment="staging")
+def test_cors_rejects_unsupported_origin_scheme():
+    with pytest.raises(ValidationError):
+        _build_settings(
+            cors_allowed_origins="ftp://example.com"
+        )
