@@ -107,3 +107,6 @@ def test_settings_accepts_secure_access_token_expiration():
     settings = _build_settings(access_token_expire_minutes=15)
 
     assert settings.access_token_expire_minutes == 15
+def test_invalid_app_environment_is_rejected():
+    with pytest.raises(ValidationError):
+        _build_settings(app_environment="staging")
