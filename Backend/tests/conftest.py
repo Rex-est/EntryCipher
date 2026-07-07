@@ -1,22 +1,25 @@
 import os
 
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
-os.environ.setdefault(
-    "JWT_SECRET_KEY",
+# Configuración aislada y determinista para pruebas.
+# No utiliza credenciales ni estados del entorno local.
+os.environ["DATABASE_URL"] = "sqlite:///./test.db"
+os.environ["JWT_SECRET_KEY"] = (
     "test-secret-key-only-for-automated-tests-1234567890"
 )
-os.environ.setdefault("JWT_ALGORITHM", "HS256")
-os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
+os.environ["JWT_ALGORITHM"] = "HS256"
+os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "15"
+os.environ["APP_ENVIRONMENT"] = "test"
+os.environ["PAYMENTS_DEMO_MODE"] = "true"
 
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from shared.database.connection import Base, get_db
+
+from app.auth.domain.entities import AuthorizedPerson
 from main import app
-from app.auth.domain.entities import AuthorizedPerson 
+from shared.database.connection import Base, get_db
 
 
-# Base de datos SQLite para pruebas
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
 
 engine = create_engine(
@@ -33,11 +36,9 @@ TestingSessionLocal = sessionmaker(
 
 @pytest.fixture(scope="function")
 def db():
-    # 1. Crear tablas
     Base.metadata.create_all(bind=engine)
-    db = TestingSessionLocal()
-    
-    # 2. Precargar DNIs necesarios para que los tests pasen
+    database_session = TestingSessionLocal()
+
     authorized_list = [
         ("12345678X", "Test User"),
         ("87654321X", "Suspended User"),
@@ -52,29 +53,31 @@ def db():
         ("333", "Soldout User"),
         ("444", "User 444")
     ]
-    
+
     for dni, name in authorized_list:
-        person = AuthorizedPerson(dni=dni, full_name=name)
-        db.add(person)
-    db.commit()
-    
+        database_session.add(
+            AuthorizedPerson(dni=dni, full_name=name)
+        )
+
+    database_session.commit()
+
     try:
-        yield db
+        yield database_session
     finally:
-        db.close()
-        # 3. Limpiar tablas
+        database_session.close()
         Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture(scope="function")
 def client(db):
     from fastapi.testclient import TestClient
-    
+
     def override_get_db():
         yield db
 
     app.dependency_overrides[get_db] = override_get_db
 
-    with TestClient(app) as c:
-        yield c # CORRECCIÓN: Aquí tenías 'client' (variable no definida), debe ser 'c'
+    with TestClient(app) as test_client:
+        yield test_client
+
     app.dependency_overrides.clear()
