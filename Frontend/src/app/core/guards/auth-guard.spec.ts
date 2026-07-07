@@ -41,7 +41,7 @@ describe('authGuard', () => {
 
   it('debe bloquear acceso si el rol NO coincide', () => {
     sessionStorage.setItem('token', 'fake-token');
-    sessionStorage.setItem('user_role', 'USER'); // Rol equivocado
+    sessionStorage.setItem('user_role', 'USER');
     
     const route = { data: { role: 'ADMIN' } } as any;
     const state = {} as RouterStateSnapshot;
@@ -56,6 +56,18 @@ describe('authGuard', () => {
     sessionStorage.setItem('token', 'fake-token');
     
     const route = { data: {} } as any;
+    const state = {} as RouterStateSnapshot;
+    
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+    
+    expect(result).toBe(true);
+  });
+
+  it('debe permitir acceso si el usuario tiene uno de los roles requeridos (array)', () => {
+    sessionStorage.setItem('token', 'fake-token');
+    sessionStorage.setItem('user_role', 'OPERATOR');
+    
+    const route = { data: { role: ['ADMIN', 'OPERATOR'] } } as any;
     const state = {} as RouterStateSnapshot;
     
     const result = TestBed.runInInjectionContext(() => authGuard(route, state));
