@@ -104,9 +104,12 @@ jobs:
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          # USAR ESTO en lugar de la ruta fija:
-          files: Frontend/coverage/**/clover.xml
-          flags: frontend
+          # Especificamos ambas rutas explícitamente para evitar ambigüedades
+          files: Frontend/coverage/**/clover.xml,Backend/coverage.xml
+          # Usamos nombres de flags que Codecov pueda reconocer como parte del mismo proyecto
+          flags: frontend,backend
+          # Un nombre descriptivo ayuda a la consolidación en la UI
+          name: entrycipher-report
           fail_ci_if_error: true
 
   # ==========================================
