@@ -146,3 +146,8 @@ def test_cors_rejects_origins_with_query_or_fragment(origin):
         _build_settings(
             cors_allowed_origins=origin
         )
+def test_cors_rejects_invalid_origin_port():
+    with pytest.raises(ValidationError):
+        _build_settings(
+            cors_allowed_origins="https://example.com:invalid"
+        )
