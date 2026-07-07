@@ -1,5 +1,5 @@
 services:
-  # Servidor de PRODUCCIÓN (Backend)
+  # Production backend
   - type: web
     name: entrycipher-backend
     env: python
@@ -9,7 +9,7 @@ services:
     buildCommand: "pip install --upgrade pip && pip install --only-binary :all: -r Backend/requirements.txt"
     startCommand: "cd Backend && uvicorn main:app --host 0.0.0.0 --port $PORT"
 
-  # Servidor de DESARROLLO (Backend)
+  # Development backend
   - type: web
     name: entrycipher-backend-dev
     env: python
@@ -19,20 +19,20 @@ services:
     buildCommand: "pip install --upgrade pip && pip install --only-binary :all: -r Backend/requirements.txt"
     startCommand: "cd Backend && uvicorn main:app --host 0.0.0.0 --port $PORT"
 
-  # Frontend de PRODUCCIÓN
+  # Production frontend
   - type: web
     name: entrycipher-frontend
     env: static
     plan: free
     branch: main
-    publishPath:  Frontend/dist/Frontend/browser
-    buildCommand: "cd Frontend && npm install && npm run build"
+    publishPath: Frontend/dist/Frontend/browser
+    buildCommand: "cd Frontend && npm ci && npm run build"
 
-  # Frontend de DESARROLLO
+  # Development frontend
   - type: web
     name: entrycipher-frontend-dev
     env: static
     plan: free
     branch: main
-    publishPath:  Frontend/dist/Frontend/browser
-    buildCommand: "cd Frontend && npm install && npm run build"
+    publishPath: Frontend/dist/Frontend/browser
+    buildCommand: "cd Frontend && npm ci && npm run build"

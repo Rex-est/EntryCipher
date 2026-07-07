@@ -198,12 +198,18 @@ def test_get_payment_intent_not_found(db):
 def test_create_event_check(db):
     event = create_payment_event(db)
 
-def test_simulate_payment_detection_demo_disabled(db):
+def test_simulate_payment_detection_demo_disabled(db, monkeypatch):
     from app.core.config import settings
-    original_demo = settings.payments_demo_mode
-    settings.payments_demo_mode = False
+
+    monkeypatch.setattr(
+        settings,
+        "payments_demo_mode",
+        False
+    )
+
     with pytest.raises(HTTPException) as exc:
         payment_service.simulate_payment_detection(db, "REF123")
+
     assert exc.value.status_code == 503
 
 def test_expire_stale_payment_intents_empty(db):
